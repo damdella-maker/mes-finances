@@ -402,6 +402,24 @@ body.prive .revealed .num,body.prive .revealed .big,body.prive .revealed .bignum
 #sheet label.fl input[type=date],#sheet label.fl input[type=time]{-webkit-appearance:none;appearance:none;color-scheme:dark;text-align:left}
 .fl-l{font-size:12.5px;color:var(--mut);margin-bottom:-4px}
 .rapdone summary{margin-top:6px}
+/* v13 immo + actifs */
+#v-accueil>.immo-acc{order:3}
+.immo-acc{display:flex;align-items:center;gap:12px;padding:16px}.immo-acc .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}.immo-acc .ic svg{width:20px;height:20px}
+.immo-acc .main{flex:1;min-width:0}.immo-acc .t{font-size:14.5px;font-weight:600}.immo-acc .s{font-size:12px;color:var(--mut);line-height:1.35}
+.immo-acc .amt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.immo-acc .amt b{font-size:17px}.immo-acc .amt span{font-size:11.5px;white-space:nowrap}
+.immo-big{display:flex;flex-direction:column;gap:2px;margin:6px 0 12px}.immo-big>span:first-child{font-size:30px;font-weight:700;letter-spacing:-.02em}.immo-big>span:last-child{font-size:13px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.ir{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.06);margin:4px 2px 6px}.ir-bar{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,rgba(var(--accrgb,129,140,248),.35),rgba(var(--accrgb,129,140,248),.75))}
+.ir i{position:absolute;top:-4px;width:3px;height:18px;border-radius:2px;transform:translateX(-50%)}.ir-mid{background:#fff}.ir-pa{background:var(--warn)}
+.ir-l{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}.ir-l .mut{color:var(--warn)}
+.imq-adj{margin-top:8px;border-top:1px solid var(--line)}.imq-adj .kv{font-size:13px}
+.src{display:block;padding:12px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.src .t{font-weight:600;font-size:14px;color:var(--acc2)}.src .s{font-size:12.5px;color:var(--mut)}
+.qdots{display:flex;align-items:center;gap:6px;margin:-4px 0 14px}.qdots i{width:22px;height:5px;border-radius:9px;background:rgba(255,255,255,.1)}.qdots i.ok{background:rgba(var(--accrgb,129,140,248),.5)}.qdots i.on{background:var(--acc)}.qdots span{margin-left:auto;font-size:12px;color:var(--mut)}
+.qbody{display:flex;flex-direction:column;gap:12px;min-height:220px}.qh{font-size:17px;font-weight:650}
+.qtgs{display:flex;flex-wrap:wrap;gap:8px}.qtg{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:14px;font-weight:600}.qtg.on{background:#fafafa;color:#09090b;border-color:transparent}
+.qnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.qnav .btn{padding:13px}
+#actForm{display:flex;flex-direction:column;gap:10px}
+.act-a{display:flex;gap:6px;margin-top:6px}.act-a button{min-height:30px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--acc2);font-size:12px;font-weight:600;padding:0 11px;margin:0}.act-a .del{color:var(--neg)}
 </style>
 </head>
 <body>
@@ -527,7 +545,7 @@ async function unlock(code, remember, silent) {
 $('#lockForm').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#code').value; if (c) unlock(c, $('#remember').checked, false); });
 $('#lockBtn').addEventListener('click', () => {
   if (localStorage.getItem(LS_KEY) && !confirm('Verrouiller et oublier le code sur cet appareil ?')) return;
-  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
+  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#remember').checked = false;
 });
@@ -745,6 +763,7 @@ function renderAccueil() {
   </div>
   ${alertsHtml({ limit: 2 })}
   ${nAl > 2 ? `<button class="more-link" data-sheet="alertes">Voir les ${nAl} points à surveiller ${ICON.chev}</button>` : ''}
+  ${immoAccHtml()}
   ${rapAccHtml()}
   <div class="card navcard"><h3>Explorer</h3>
     ${nav('prlv', "ST.emode='avenir';renderPrlv()", ICON.cal || ICON.home, 'Prochains prélèvements', nbTl + ' d’ici le ' + (b ? fshort(b.date) : '—') + ' · solde après chacun')}
@@ -962,16 +981,18 @@ function patrimoineHtml() {
     <div class="lbl"><span>Patrimoine net</span><span class="badge b" style="margin:0">au ${fdate(D.donnees_au)}</span></div>
     <div class="big ${glow(P.net)}"><span class="num">${splitEur(P.net)}</span></div>
     <div class="chips2"><span class="chip">Brut <b class="num">${eur(P.brut, 1)}</b></span><span class="chip">Dettes <b class="num">${eur(P.dettes_total, 1)}</b></span></div>
-    <div class="meta" style="margin-top:12px">${P.net < 0 ? 'Légèrement négatif : normal quelques mois après un achat financé à 100 % (frais et travaux non comptés). ' : ''}${P.net_positif_le ? 'Il devient positif vers ' + MOISL[pd(P.net_positif_le).getMonth()] + ' ' + pd(P.net_positif_le).getFullYear() + ' avec le seul remboursement des prêts' + (P.net_positif_avec_epargne_le ? ', vers ' + MOISL[pd(P.net_positif_avec_epargne_le).getMonth()] + ' ' + pd(P.net_positif_avec_epargne_le).getFullYear() + ' en épargnant ' + eur(P.epargne_mensuelle_hyp, 1) + '/mois' : '') + '.' : ''}</div>
+    <div class="meta" style="margin-top:12px">${P.net < 0 && !P.immo_ajuste ? 'Légèrement négatif : normal quelques mois après un achat financé à 100 % (frais et travaux non comptés). ' : ''}${P.net_positif_le ? 'Il devient positif vers ' + MOISL[pd(P.net_positif_le).getMonth()] + ' ' + pd(P.net_positif_le).getFullYear() + ' avec le seul remboursement des prêts' + (P.net_positif_avec_epargne_le ? ', vers ' + MOISL[pd(P.net_positif_avec_epargne_le).getMonth()] + ' ' + pd(P.net_positif_avec_epargne_le).getFullYear() + ' en épargnant ' + eur(P.epargne_mensuelle_hyp, 1) + '/mois' : '') + '.' : ''}</div>
   </div>
+  ${immoCardHtml()}
   ${P.manquants.length ? `<div class="alert bleu"><div class="ai">${ICON.info}</div><div><div class="at">Valeurs à renseigner</div><div class="ax">${P.manquants.map(esc).join(', ')} : non comptées dans les totaux.</div></div></div>` : ''}
   <div class="card"><h3>Brut et net</h3><p class="sub">Actifs, dettes et patrimoine net.</p>
     ${hbars([{ l: 'Actifs (brut)', v: P.brut }, { l: 'Dettes', v: P.dettes_total }], (v) => eur(v, 1))}
     <div class="kv total"><span><b>Net</b></span><b class="num ${glow(P.net)}">${eurS(P.net)}</b></div></div>
   ${P.par_type.length ? `<div class="card"><h3>Répartition des actifs</h3>${donut(P.par_type.map((t) => ({ l: t.label, v: t.valeur })), [eur(P.brut, 1), 'brut'])}${P.par_type.map((t, i) => `<div class="kv"><span><i style="display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:8px;background:${PAL[i % PAL.length]}"></i>${esc(t.label)}</span><b class="num">${eur(t.valeur, 1)} <span class="mut" style="font-weight:500">${nf0.format(100 * t.valeur / P.brut)} %</span></b></div>`).join('')}</div>` : ''}
-  <div class="card"><h3>Actifs</h3>${P.actifs.map((a) => vrow(a, false)).join('')}</div>
+  <div class="card"><h3>Actifs</h3>${P.actifs.map((a) => (a.local ? actRow(a) : vrow(a, false))).join('')}
+    <button class="more-link wide" style="margin:12px 0 0" data-sheet="actif-new">+ Ajouter un actif (société, bien…)</button></div>
   <div class="card"><h3>Dettes</h3>${P.dettes.map((a) => vrow(a, true)).join('')}</div>
-  <p class="foot">Pour ajouter une société ou un autre bien, il suffit d’ajouter une ligne au fichier patrimoine.</p>`;
+  <p class="foot">Les actifs ajoutés ici restent chiffrés sur ce téléphone.</p>`;
 }
 function objectifsHtml() {
   const O = D.objectifs;
@@ -1331,7 +1352,9 @@ document.addEventListener('click', (e) => {
   const p = e.target.closest('[data-payee]'); if (p && D) { e.preventDefault(); openPayee(+p.dataset.payee); return; }
   const n = e.target.closest('[data-sheet]'); if (n && D) { e.preventDefault(); openNamed(n.dataset.sheet); return; }
   const c = e.target.closest('[data-cat]'); if (c && D) { e.preventDefault(); openCat(c.dataset.cat); return; }
-  const r = e.target.closest('[data-rap]'); if (r && D) { e.preventDefault(); openRappels({ focus: r.dataset.rap }); }
+  const r = e.target.closest('[data-rap]'); if (r && D) { e.preventDefault(); openRappels({ focus: r.dataset.rap }); return; }
+  const ae = e.target.closest('[data-aedit]'); if (ae && D) { e.preventDefault(); openActif(ae.dataset.aedit); return; }
+  const ad = e.target.closest('[data-adel]'); if (ad && D) { e.preventDefault(); delActif(ad.dataset.adel); }
 });
 const payeeOf = (nom) => (D.payees || []).find((p) => p.nom === nom);
 const payAttr = (nom) => { const p = payeeOf(nom); return p ? ` data-payee="${p.id}" role="button" tabindex="0"` : ''; };
@@ -1355,16 +1378,19 @@ function openNamed(k) {
   else if (k === 'notifs') openNotifs();
   else if (k === 'reglages') openReglages();
   else if (k === 'rappels') openRappels();
+  else if (k === 'immo') openImmoQ();
+  else if (k === 'immo-src') openImmoSrc();
+  else if (k === 'actif-new') openActif();
   else if (k === 'rappel-new') openRappels({ nouveau: true });
   else if (k === 'timeline') openSheet(`<h3 class="sh-title">Prochains prélèvements</h3>${tlHtml(99, true)}`);
 }
 
 
 /* ---------------- v11: réglages, notifications, objectifs, et si, calendrier, catégories ---------------- */
-const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus', RAP_KEY = 'mf-rappels';
+const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus', RAP_KEY = 'mf-rappels', IMMO_KEY = 'mf-immo', ACT_KEY = 'mf-actifs';
 const REG_DEF = { vue: 'hors', seuil: 100, paie: 3, prive: false, accent: 'indigo', verrou: 0 };
 const ACCENTS = { indigo: ['#818cf8', '#a5b4fc', '129,140,248', 'Indigo'], emeraude: ['#34d399', '#6ee7b7', '52,211,153', 'Émeraude'], ambre: ['#f59e0b', '#fcd34d', '245,158,11', 'Ambre'], rose: ['#f472b6', '#f9a8d4', '244,114,182', 'Rose'] };
-let REG = { ...REG_DEF }, OBJL = [], RAPL = [];
+let REG = { ...REG_DEF }, OBJL = [], RAPL = [], IMQ = null, ACTL = [];
 const accHex = (k) => (ACCENTS[REG.accent] || ACCENTS.indigo)[k || 0];
 ICON.spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 async function encLoad(key) { const t = localStorage.getItem(key); if (!t || !MKEY) return null; try { const o = JSON.parse(t); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, MKEY, b64(o.ct)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; } }
@@ -1373,6 +1399,8 @@ async function loadLocal() {
   const r = await encLoad(REG_KEY); REG = { ...REG_DEF, ...(r && typeof r === 'object' ? r : {}) };
   const o = await encLoad(OBJ_KEY); OBJL = Array.isArray(o) ? o : [];
   const rp = await encLoad(RAP_KEY); RAPL = Array.isArray(rp) ? rp.filter((r) => r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) : [];
+  const iq = await encLoad(IMMO_KEY); IMQ = iq && typeof iq === 'object' ? iq : null;
+  const al = await encLoad(ACT_KEY); ACTL = Array.isArray(al) ? al : [];
   ST.carte = REG.vue === 'carte'; applyReg();
 }
 function applyReg() {
@@ -1414,13 +1442,13 @@ function applySettingsData(X) {
     X.alerte_point_bas = P.min && P.min.solde < seuil ? { solde: P.min.solde, date: P.min.date, seuil } : null; }
   return X;
 }
-function buildD() { return applySettingsData(applyManual(clone(RAW))); }
+function buildD() { return applyPatLocal(applySettingsData(applyManual(clone(RAW)))); }
 function rerender() { const pn = $('#sheet .sh-panel'), y = window.scrollY; renderAccueil(); renderBudget(); renderPrlv(); renderPat(); renderOps(ST.opsf || 'all', ''); netState(); updateBell(); document.body.classList.toggle('show-carte', !!ST.carte); window.scrollTo(0, y); return pn; }
 async function regChange(k, v) { REG[k] = v; if (k === 'vue') ST.carte = v === 'carte'; applyReg(); await saveReg(); D = buildD(); rerender(); openReglages(true); haptic(); }
 
 /* privacy: tap a blurred card to reveal it for a few seconds */
 document.addEventListener('click', (e) => {
-  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, #sheet .rapx, .rapcard, header, nav, #lock')) return;
+  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, #sheet .rapx, #sheet .imq, #sheet .actx, .rapcard, [data-sheet], [data-aedit], [data-adel], header, nav, #lock')) return;
   const c = e.target.closest('.card,.metric,.alert,.tl-row,.row,.hbar,.nrow'); if (!c || c.classList.contains('revealed')) return;
   if (c.closest('.revealed')) return;
   e.preventDefault(); e.stopPropagation(); c.classList.add('revealed'); setTimeout(() => c.classList.remove('revealed'), 6000);
@@ -1432,7 +1460,7 @@ let lastAct = Date.now(), hidAt = null;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else { if (hidAt && REG.verrou && Date.now() - hidAt > REG.verrou * 60000) softLock(); hidAt = null; } });
 setInterval(() => { if (D && REG.verrou && !document.hidden && Date.now() - lastAct > REG.verrou * 60000) softLock(); }, 15000);
 function softLock() {
-  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; SIM = null; CODE_MEM = null; closeSheet(true);
+  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; SIM = null; CODE_MEM = null; closeSheet(true);
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#lockErr').textContent = 'Verrouillé automatiquement.';
   $('#quickBtn').classList.toggle('hidden', !localStorage.getItem(LS_KEY));
@@ -1489,11 +1517,16 @@ function openReglages(keep) {
       <div class="set-row"><div><div class="t">Se souvenir sur cet appareil</div><div class="s">Le code reste sur ce téléphone pour ouvrir sans le taper. Face ID n’est pas disponible pour une appli web.</div></div>${sw('souvenir', remembered, 'Se souvenir')}</div>
       <button class="set-btn" id="regLock">Verrouiller maintenant</button>
     </div>
+    <div class="set-sec">Patrimoine</div>
+    <div class="set-card">
+      <button class="set-btn" data-sheet="immo">Appartement : surface, état, valeur perso…</button>
+      <button class="set-btn" data-sheet="actif-new">Ajouter un actif (société, bien…)</button>
+    </div>
     <div class="set-sec">Données</div>
     <div class="set-card">
       <button class="set-btn" id="regCsv">Exporter les opérations (CSV)</button>
       <button class="set-btn danger" id="regReset">Réinitialiser les données locales</button>
-      <p class="s" style="margin:8px 2px 2px">Saisies manuelles, objectifs, rappels et réglages sont chiffrés avec ton code et restent sur ce téléphone.</p>
+      <p class="s" style="margin:8px 2px 2px">Saisies manuelles, objectifs, rappels, actifs ajoutés, réponses sur l’appartement et réglages sont chiffrés avec ton code et restent sur ce téléphone.</p>
     </div></div>`);
   if (keep) $('#sheet .sh-panel').scrollTop = y;
   const S = $('#sheet');
@@ -1510,9 +1543,9 @@ function openReglages(keep) {
   $('#regLock').addEventListener('click', () => { closeSheet(true); softLock(); $('#lockErr').textContent = ''; });
   $('#regCsv').addEventListener('click', exportCsv);
   $('#regReset').addEventListener('click', async () => {
-    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs, rappels et réglages ? Les données bancaires ne sont pas touchées.')) return;
-    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, RAP_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
-    MANUEL = []; OBJL = []; RAPL = []; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
+    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs, rappels, actifs ajoutés, réponses sur l’appartement et réglages ? Les données bancaires ne sont pas touchées.')) return;
+    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, RAP_KEY, IMMO_KEY, ACT_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
+    MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
   });
 }
 function exportCsv() {
@@ -1523,6 +1556,170 @@ function exportCsv() {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = 'mes-finances-operations-' + isoToday() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000); toast(rows.length - 1 + ' opérations exportées');
+}
+
+/* ---------------- v13: appartement (estimation) et actifs ajoutés ---------------- */
+const immoBase = (X) => ((X || D).patrimoine_detail.actifs || []).find((a) => a.estimation);
+const IMQ_ETAT = [['renover', 'À rénover', -0.10], ['bon', 'Bon état', 0], ['renove', 'Rénové', 0.05]];
+function immoCalc(E, q) {
+  // E = estimation (données sourcées), q = réponses locales
+  const pa = E.prix_achat, base = { bas: E.bas, mid: E.mid, haut: E.haut };
+  q = q || {};
+  const travaux = Math.max(0, +q.travaux || 0), revient = pa + travaux;
+  if (+q.valeur > 0) { const v = r2(+q.valeur); return { methode: 'perso', bas: v, mid: v, haut: v, adj: [], label: 'Valeur saisie par toi', pa, revient, travaux }; }
+  const S = +q.surface;
+  if (!(S > 0)) return { methode: 'tendance', ...base, adj: [], label: 'Prix d’achat × évolution des prix à Bourg-en-Bresse depuis l’achat (approximatif)', pa, revient, travaux };
+  const M = E.prix_m2, PP = E.par_pieces || {}, adj = [];
+  const np = Math.min(5, Math.max(1, Math.round(+q.pieces || 0)));
+  if (+q.pieces > 0 && PP[np] && PP.ref) adj.push(['Taille ' + (np === 5 ? 'T5+' : 'T' + np) + ' (prix médian par taille)', PP[np] / PP.ref - 1]);
+  const et = IMQ_ETAT.find((x) => x[0] === q.etat); if (et && et[2]) adj.push(['État : ' + et[1].toLowerCase(), et[2]]);
+  const fl = q.etage === '' || q.etage == null ? null : +q.etage;
+  if (fl === 0) adj.push(['Rez-de-chaussée', -0.05]);
+  else if (fl >= 3 && q.ascenseur === false) adj.push(['Étage ' + fl + ' sans ascenseur', -0.05]);
+  if (q.parking) adj.push(['Parking / garage', 0.03]);
+  if (q.cave) adj.push(['Cave', 0.01]);
+  if (q.balcon) adj.push(['Balcon / terrasse', 0.03]);
+  const f = adj.reduce((a, x) => a * (1 + x[1]), 1), R = (v) => Math.round(v / 100) * 100;
+  return { methode: 'surface', bas: R(S * M.bas * f), mid: R(S * M.median * f), haut: R(S * M.haut * f), adj, f, S, m2: R(M.median * f / 1) / 1, label: S + ' m² × ' + nf0.format(Math.round(M.median * f)) + ' €/m² (médiane locale ajustée)', pa, revient, travaux };
+}
+function applyPatLocal(X) {
+  const P = X.patrimoine_detail; if (!P) return X;
+  const A = (P.actifs || []).find((a) => a.estimation); let dImmo = 0;
+  if (A) { const c = immoCalc(A.estimation, IMQ); dImmo = r2(c.mid - A.valeur); A.valeur = c.mid; A.calc = c; if (c.methode !== 'tendance') { A.source = c.methode === 'perso' ? 'valeur saisie sur ce téléphone' : 'estimation à partir de tes réponses'; A.hypothese = c.label; } P.immo_ajuste = c.methode !== 'tendance'; }
+  const TY = { societe: 'Sociétés', immobilier: 'Immobilier', autre: 'Autres' };
+  let addA = 0, addD = 0; const dated = [];
+  (ACTL || []).forEach((o) => {
+    const k = Math.min(100, Math.max(0, +o.pct || 100)) / 100, v = r2((+o.valeur || 0) * k), dt = r2((+o.dette || 0) * k);
+    P.actifs.push({ type: o.type || 'autre', nom: o.nom, valeur: v, date: o.date || null, source: (o.pct && +o.pct !== 100 ? nf0.format(+o.pct) + ' % détenu · ' : '') + 'ajouté sur ce téléphone', hypothese: o.note || '', local: true, id: o.id, dette: dt, achat: o.achat ? r2(o.achat * k) : null });
+    if (dt) P.dettes.push({ type: o.type || 'autre', nom: 'Dette – ' + o.nom, valeur: dt, date: o.date || null, source: 'ajoutée sur ce téléphone', local: true });
+    addA += v; addD += dt; dated.push([o.date || X.donnees_au, v - dt]);
+  });
+  const dTot = r2(dImmo + addA - addD); if (!dImmo && !addA && !addD) return X;
+  P.brut = r2(P.brut + dImmo + addA); P.dettes_total = r2(P.dettes_total + addD); P.net = r2(P.brut - P.dettes_total);
+  const pt = {}; (P.par_type || []).forEach((t) => (pt[t.type] = { ...t }));
+  const bump = (ty, v) => { if (!v) return; if (!pt[ty]) pt[ty] = { type: ty, label: TY[ty] || ty, valeur: 0 }; pt[ty].valeur = r2(pt[ty].valeur + v); };
+  bump('immobilier', dImmo); (ACTL || []).forEach((o) => bump(o.type || 'autre', r2((+o.valeur || 0) * Math.min(100, Math.max(0, +o.pct || 100)) / 100)));
+  P.par_type = Object.values(pt).filter((t) => t.valeur > 0).sort((a, b) => b.valeur - a.valeur);
+  (P.projection || []).forEach((r) => { r[1] = r2(r[1] + dTot); if (r[2] != null) r[2] = r2(r[2] + addD); });
+  const fp = (P.projection || []).find((r) => r[1] > 0); const np_ = fp ? fp[0] : null;
+  if (np_ !== P.net_positif_le) { P.net_positif_le = np_; if (P.net_positif_avec_epargne_le && np_ && P.net_positif_avec_epargne_le >= np_) P.net_positif_avec_epargne_le = null; }
+  const T = X.douze_mois, today = X.donnees_au;
+  if (T) {
+    ['patrimoine_prets', 'patrimoine_budgets', 'patrimoine_habitudes', 'patrimoine_hors_carte'].forEach((k) => (T[k] || []).forEach((p) => { if (p[0] >= today) p[1] = r2(p[1] + dTot); }));
+    (T.patrimoine_hist || []).forEach((p, i, arr) => { let add = i === arr.length - 1 ? dImmo : 0; dated.forEach(([d, v]) => { if (p[0] >= d || i === arr.length - 1) add += v; }); p[1] = r2(p[1] + add); });
+  }
+  if (X.hors_carte && X.hors_carte.patrimoine_12) X.hors_carte.patrimoine_12.forEach((p) => (p[1] = r2(p[1] + dTot)));
+  return X;
+}
+const pctS = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf1(Math.abs(v)) + ' %';
+function nf1(v) { return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(v); }
+function immoRange(c) {
+  if (c.bas === c.haut) return '';
+  const lo = Math.min(c.bas, c.pa) * 0.98, hi = Math.max(c.haut, c.pa) * 1.02, X_ = (v) => (100 * (v - lo) / (hi - lo)).toFixed(1);
+  return `<div class="ir"><div class="ir-bar" style="left:${X_(c.bas)}%;right:${(100 - X_(c.haut)).toFixed(1)}%"></div><i class="ir-mid" style="left:${X_(c.mid)}%"></i><i class="ir-pa" style="left:${X_(c.pa)}%" title="Prix d’achat"></i></div>
+    <div class="ir-l"><span class="num">${eur(c.bas, 1)}</span><span class="mut">▲ achat ${eur(c.pa, 1)}</span><span class="num">${eur(c.haut, 1)}</span></div>`;
+}
+function immoAccHtml() {
+  const A = immoBase(); if (!A || !A.calc) return '';
+  const c = A.calc, d = c.mid - c.pa;
+  return `<div class="card immo-acc tap" ${goto('epargne', "ST.pat.mode='patrimoine';renderPat();setTimeout(()=>{const e=document.querySelector('#v-epargne .immo-card');if(e)e.scrollIntoView({block:'center'})},80)")} role="button" tabindex="0">
+    <div class="ic" style="background:rgba(56,189,248,.14);color:#38bdf8">${ICON.home}</div>
+    <div class="main"><div class="t">Appartement · valeur estimée</div><div class="s">${c.bas !== c.haut ? '<span class="num">' + eur(c.bas, 1) + ' – ' + eur(c.haut, 1) + '</span> · ' : ''}${c.methode === 'tendance' ? 'tendance locale' : c.methode === 'perso' ? 'ta valeur' : 'tes réponses'} · ${fshort(A.estimation.date)}</div></div>
+    <div class="amt"><b class="num">${eur(c.mid, 1)}</b><span class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'mut'}">${eurS(d, 1)} vs achat</span></div></div>`;
+}
+function immoCardHtml() {
+  const A = immoBase(); if (!A || !A.calc) return '';
+  const c = A.calc, E = A.estimation, d = c.mid - c.pa, dr = c.mid - c.revient;
+  return `<div class="card immo-card"><div class="rap-h"><h3>Appartement · valeur estimée</h3><span class="badge ${c.methode === 'tendance' ? 'w' : 'b'}">${c.methode === 'tendance' ? 'approximatif' : c.methode === 'perso' ? 'valeur perso' : 'selon tes réponses'}</span></div>
+    <div class="immo-big"><span class="num">${eur(c.mid, 1)}</span><span class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'mut'}">${eurS(d, 1)} (${pctS(100 * d / c.pa)}) vs achat ${eur(c.pa, 1)}</span></div>
+    ${immoRange(c)}
+    <p class="sub" style="margin:10px 0 0">${esc(c.label)}.${c.methode === 'tendance' ? ' Surface inconnue : réponds au questionnaire pour une estimation au m².' : ''}${c.travaux ? ' Avec ' + eur(c.travaux, 1) + ' de travaux, prix de revient ' + eur(c.revient, 1) + ' (' + eurS(dr, 1) + ').' : ''}</p>
+    ${c.adj && c.adj.length ? `<div class="imq-adj">${c.adj.map((x) => `<div class="kv"><span>${esc(x[0])}</span><b class="num">${pctS(100 * x[1])}</b></div>`).join('')}</div>` : ''}
+    <div class="s mut" style="font-size:12px;margin-top:8px">Milieu de fourchette compté dans le patrimoine brut et net · sources au ${fdate(E.date)}</div>
+    <div class="rap-btns"><button class="more-link" data-sheet="immo">${IMQ ? 'Modifier mes réponses' : 'Affiner l’estimation'} ${ICON.chev}</button><button class="more-link" data-sheet="immo-src">Sources</button></div></div>`;
+}
+function openImmoSrc() {
+  const A = immoBase(); if (!A) return; const E = A.estimation;
+  openSheet(`<h3 class="sh-title">Sources de l’estimation</h3><p class="sub" style="margin-top:-6px">${esc(E.localisation || '')} · consultées le ${fdate(E.date)}. Estimation indicative, pas une expertise.</p>
+    <div class="card"><h3>Méthode</h3><p class="sub" style="margin:0">${c_(E.tendance.explication)}</p><p class="sub" style="margin:8px 0 0">Avec ta surface : ${c_(E.prix_m2.explication)}. Ajustements simples : taille (médianes par nombre de pièces), état (à rénover −10 %, rénové +5 %), rez-de-chaussée ou 3e étage et plus sans ascenseur −5 %, parking +3 %, balcon +3 %, cave +1 %.</p></div>
+    ${E.sources.map((x) => `<a class="src" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><div class="t">${esc(x.nom)}</div><div class="s">${esc(x.valeur)}</div><div class="s mut">${fdate(x.date)} · ${esc(x.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])} ↗</div></a>`).join('')}`);
+}
+function c_(t) { return esc(t || ''); }
+/* questionnaire */
+let IMQD = null, IMQS = 0;
+const IMQ_STEPS = 6;
+function openImmoQ(step) {
+  if (step == null) { IMQD = { ...(IMQ || {}) }; IMQS = 0; } else IMQS = step;
+  const q = IMQD, A = immoBase(); if (!A) return;
+  const seg_ = (k, opts) => `<div class="seg mini">${opts.map(([v, l]) => `<button type="button" class="${String(q[k]) === String(v) ? 'on' : ''}" data-qk="${k}" data-qv="${v}">${l}</button>`).join('')}</div>`;
+  const tg = (k, l) => `<button type="button" class="qtg ${q[k] ? 'on' : ''}" data-qt="${k}">${q[k] ? '✓ ' : ''}${l}</button>`;
+  const steps = [
+    () => `<div class="qh">Surface et pièces</div><label class="fl">Surface habitable (m²)<input id="qSurf" inputmode="decimal" placeholder="ex. 65" value="${q.surface || ''}"></label><div class="fl-l">Nombre de pièces</div>${seg_('pieces', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5+']])}<p class="s mut">Laisse vide si tu ne sais pas : l’appli garde l’estimation par tendance.</p>`,
+    () => `<div class="qh">Étage</div>${seg_('etage', [[0, 'RDC'], [1, '1er'], [2, '2e'], [3, '3e'], [4, '4e +']])}<div class="fl-l">Ascenseur</div>${seg_('ascenseur', [[true, 'Oui'], [false, 'Non']])}`,
+    () => `<div class="qh">État de l’appartement</div>${seg_('etat', IMQ_ETAT.map((x) => [x[0], x[1]]))}<p class="s mut">Rénové = travaux récents (sols, cuisine, salle de bain…).</p>`,
+    () => `<div class="qh">Annexes</div><div class="qtgs">${tg('parking', 'Parking / garage')}${tg('cave', 'Cave')}${tg('balcon', 'Balcon / terrasse')}</div>`,
+    () => `<div class="qh">Achat et travaux</div><label class="fl">Année d’achat<input id="qAnnee" inputmode="numeric" value="${q.annee || (A.estimation.date_achat || '').slice(0, 4)}"></label><label class="fl">Travaux faits depuis l’achat (€)<input id="qTrav" inputmode="decimal" placeholder="0" value="${q.travaux || ''}"></label><p class="s mut">Le prix de ${eur(A.estimation.prix_achat, 1)} inclut déjà la rénovation des sols.</p>`,
+    () => { const c = immoCalc(A.estimation, q); return `<div class="qh">Résultat</div><div class="immo-big"><span class="num">${eur(c.mid, 1)}</span><span class="num ${c.mid - c.pa >= 0 ? 'pos' : 'neg'}">${eurS(c.mid - c.pa, 1)} vs achat</span></div>${immoRange(c)}<p class="sub">${esc(c.label)}</p>${c.adj.length ? `<div class="imq-adj">${c.adj.map((x) => `<div class="kv"><span>${esc(x[0])}</span><b class="num">${pctS(100 * x[1])}</b></div>`).join('')}</div>` : ''}
+      <label class="fl" style="margin-top:12px">Ou ta propre valeur (€, option)<input id="qVal" inputmode="decimal" placeholder="ex. avis d’agence" value="${q.valeur || ''}"></label>` }
+  ];
+  openSheet(`<div class="imq"><h3 class="sh-title">Estimer l’appartement</h3><div class="qdots">${Array.from({ length: IMQ_STEPS }, (_, i) => `<i class="${i === IMQS ? 'on' : i < IMQS ? 'ok' : ''}"></i>`).join('')}<span>${IMQS + 1}/${IMQ_STEPS}</span></div>
+    <div class="qbody">${steps[IMQS]()}</div><div id="qErr" class="neg" style="font-size:13px"></div>
+    <div class="qnav">${IMQS ? '<button class="btn ghost" id="qPrev">Précédent</button>' : '<span></span>'}${IMQS < IMQ_STEPS - 1 ? '<button class="btn" id="qNext">Suivant</button>' : '<button class="btn" id="qSave">Enregistrer</button>'}</div>
+    ${IMQ ? '<button class="set-btn danger" id="qClear">Effacer mes réponses</button>' : ''}</div>`);
+  const S = $('#sheet'), num = (id) => { const e = S.querySelector(id); if (!e) return undefined; const v = parseFloat(String(e.value).replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : null; };
+  const read = () => {
+    const err = S.querySelector('#qErr');
+    if (S.querySelector('#qSurf')) { const v = num('#qSurf'); if (v != null && (v < 9 || v > 400)) { err.textContent = 'Surface entre 9 et 400 m².'; return false; } q.surface = v || null; }
+    if (S.querySelector('#qAnnee')) { const v = num('#qAnnee'); if (v != null && (v < 1950 || v > new Date().getFullYear())) { err.textContent = 'Année invalide.'; return false; } q.annee = v || null; }
+    if (S.querySelector('#qTrav')) { const v = num('#qTrav'); if (v != null && v < 0) { err.textContent = 'Montant invalide.'; return false; } q.travaux = v || null; }
+    if (S.querySelector('#qVal')) { const v = num('#qVal'); if (v != null && (v < 1000 || v > 5e6)) { err.textContent = 'Valeur invalide.'; return false; } q.valeur = v || null; }
+    return true;
+  };
+  S.querySelectorAll('[data-qk]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.qk, raw = b.dataset.qv, v = raw === 'true' ? true : raw === 'false' ? false : isNaN(+raw) ? raw : +raw; q[k] = String(q[k]) === String(v) ? null : v; read(); openImmoQ(IMQS); }));
+  S.querySelectorAll('[data-qt]').forEach((b) => b.addEventListener('click', () => { q[b.dataset.qt] = !q[b.dataset.qt]; openImmoQ(IMQS); }));
+  const nx = S.querySelector('#qNext'); if (nx) nx.addEventListener('click', () => { if (read()) openImmoQ(IMQS + 1); });
+  const pv = S.querySelector('#qPrev'); if (pv) pv.addEventListener('click', () => { if (read()) openImmoQ(IMQS - 1); });
+  const sv = S.querySelector('#qSave'); if (sv) sv.addEventListener('click', async () => { if (!read()) return; IMQ = { ...q, maj: isoToday() }; await encSave(IMMO_KEY, IMQ); D = buildD(); rerender(); closeSheet(); toast('Estimation mise à jour : ' + eur(immoBase().valeur, 1)); haptic(); });
+  const cl = S.querySelector('#qClear'); if (cl) cl.addEventListener('click', async () => { if (!confirm('Effacer tes réponses ? L’estimation revient à la tendance locale.')) return; IMQ = null; localStorage.removeItem(IMMO_KEY); D = buildD(); rerender(); closeSheet(); toast('Réponses effacées'); });
+}
+/* actifs ajoutés */
+function actRow(a) {
+  return `<div class="row act-row">${av(a.nom, TCOL[a.type] || '#94a3b8')}<div class="main"><div class="t">${esc(a.nom)}</div><div class="s">${esc(a.source || '')}${a.date ? ' · ' + fdate(a.date) : ''}${a.dette ? ' · dette ' + eur(a.dette, 1) : ''}${a.achat ? ' · achat ' + eur(a.achat, 1) : ''}${a.hypothese ? '<br>' + esc(a.hypothese) : ''}</div>
+    <div class="act-a"><button data-aedit="${a.id}">Modifier</button><button class="del" data-adel="${a.id}">Supprimer</button></div></div><div class="amt num">${eur(a.valeur)}</div></div>`;
+}
+function openActif(id) {
+  const ed = (ACTL || []).find((x) => x.id === id) || null, ty = ed ? ed.type : 'societe';
+  openSheet(`<div class="actx"><h3 class="sh-title">${ed ? 'Modifier l’actif' : 'Ajouter un actif'}</h3><p class="sub" style="margin-top:-6px">Société, bien, autre placement… Compté dans ton patrimoine brut et net, chiffré sur ce téléphone.</p>
+    <form id="actForm" autocomplete="off">
+      <label class="fl">Nom<input id="aNom" maxlength="50" required placeholder="ex. Ma société SAS" value="${ed ? esc(ed.nom) : ''}"></label>
+      <div class="fl-l">Type</div><div class="seg mini" id="aType">${[['societe', 'Société'], ['immobilier', 'Immobilier'], ['autre', 'Autre']].map(([v, l]) => `<button type="button" class="${ty === v ? 'on' : ''}" data-aty="${v}">${l}</button>`).join('')}</div>
+      <div class="frow"><label class="fl">Prix d’achat (€)<input id="aAchat" inputmode="decimal" placeholder="option" value="${ed && ed.achat != null ? ed.achat : ''}"></label><label class="fl">Date<input id="aDate" type="date" value="${ed ? ed.date || '' : isoToday()}"></label></div>
+      <div class="frow"><label class="fl">% détenu<input id="aPct" inputmode="decimal" value="${ed ? ed.pct : 100}"></label><label class="fl">Valeur actuelle (€, 100 %)<input id="aVal" inputmode="decimal" required placeholder="0" value="${ed ? ed.valeur : ''}"></label></div>
+      <label class="fl">Dette associée (€, 100 %, option)<input id="aDette" inputmode="decimal" placeholder="0" value="${ed && ed.dette ? ed.dette : ''}"></label>
+      <label class="fl">Note (option)<textarea id="aNote" maxlength="200" rows="2">${ed ? esc(ed.note || '') : ''}</textarea></label>
+      <div id="aPart" class="s mut"></div><div id="aErr" class="neg" style="font-size:13px"></div>
+      <button class="btn" type="submit">${ed ? 'Enregistrer' : 'Ajouter l’actif'}</button>${ed ? `<button class="set-btn danger" type="button" data-adel="${ed.id}">Supprimer cet actif</button>` : ''}
+    </form></div>`);
+  const S = $('#sheet'), f = S.querySelector('#actForm');
+  const num = (id) => { const v = parseFloat(String(S.querySelector(id).value).replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : null; };
+  const part = () => { const p = num('#aPct'), v = num('#aVal') || 0, dt = num('#aDette') || 0, k = (p > 0 && p <= 100 ? p : 100) / 100; S.querySelector('#aPart').innerHTML = `Ta part : <b class="num">${eur(v * k, 1)}</b>${dt ? ' − dette <b class="num">' + eur(dt * k, 1) + '</b> = <b class="num">' + eurS(v * k - dt * k, 1) + '</b> net' : ''}`; };
+  ['#aPct', '#aVal', '#aDette'].forEach((id) => S.querySelector(id).addEventListener('input', part)); part();
+  S.querySelectorAll('[data-aty]').forEach((b) => b.addEventListener('click', () => S.querySelectorAll('[data-aty]').forEach((x) => x.classList.toggle('on', x === b))));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const err = S.querySelector('#aErr');
+    const nom = S.querySelector('#aNom').value.trim(), val = num('#aVal'), pct = num('#aPct'), achat = num('#aAchat'), dette = num('#aDette'), date = S.querySelector('#aDate').value;
+    if (!nom) { err.textContent = 'Donne un nom.'; return; }
+    if (val == null || val < 0) { err.textContent = 'Valeur actuelle invalide.'; return; }
+    if (pct == null || !(pct > 0 && pct <= 100)) { err.textContent = '% détenu entre 0 et 100.'; return; }
+    if ((achat != null && achat < 0) || (dette != null && dette < 0)) { err.textContent = 'Montant invalide.'; return; }
+    const o = { id: ed ? ed.id : 'a' + Date.now().toString(36), nom: nom.slice(0, 50), type: (S.querySelector('[data-aty].on') || {}).dataset ? S.querySelector('[data-aty].on').dataset.aty : 'autre', achat: achat != null ? r2(achat) : null, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, pct: r2(pct), valeur: r2(val), dette: dette ? r2(dette) : 0, note: S.querySelector('#aNote').value.trim().slice(0, 200) };
+    const i = ACTL.findIndex((x) => x.id === o.id); if (i >= 0) ACTL[i] = o; else ACTL.push(o);
+    await encSave(ACT_KEY, ACTL); D = buildD(); rerender(); closeSheet(); toast(ed ? 'Actif modifié' : 'Actif ajouté au patrimoine'); haptic();
+  });
+}
+async function delActif(id) {
+  const o = (ACTL || []).find((x) => x.id === id); if (!o || !confirm('Supprimer l’actif « ' + o.nom + ' » du patrimoine ?')) return;
+  ACTL = ACTL.filter((x) => x.id !== id); await encSave(ACT_KEY, ACTL); D = buildD(); rerender(); closeSheet(true); toast('Actif supprimé');
 }
 
 /* ---------------- v12: rappels perso (chiffrés sur l’appareil) ---------------- */
