@@ -383,6 +383,25 @@ body.prive .revealed .num,body.prive .revealed .big,body.prive .revealed .bignum
 .cal-lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11px;color:var(--mut)}.cal-lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .hbar.tap{cursor:pointer;border-radius:10px}
 #v-prlv .seg button{font-size:12.5px;padding:9px 4px}
+/* v12 rappels */
+#v-accueil>.rapcard{order:3}.rapcard{padding-bottom:14px}.rap-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.rap-h h3{margin:0}.rap-h .badge{margin:0}
+.rap{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);min-height:56px}.rapcard .rap:first-of-type{border-top:0}
+.rap .main{flex:1;min-width:0}.rap .t{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rap .s{font-size:12.5px;color:var(--mut);line-height:1.35}.rap .note{color:var(--dim);margin-top:2px;white-space:pre-wrap}
+.rap .badge{margin:0;flex:none}
+.rap-d{width:46px;height:50px;flex:none;border-radius:14px;background:rgba(var(--accrgb,129,140,248),.13);border:1px solid rgba(var(--accrgb,129,140,248),.25);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.rap-d b{font-size:18px;font-weight:700;color:var(--txt)}.rap-d span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc2);margin-top:3px}
+.rap.soon .rap-d{background:rgba(255,182,72,.12);border-color:rgba(255,182,72,.3)}.rap.soon .rap-d span{color:var(--warn)}
+.rap.late .rap-d{background:rgba(255,93,120,.12);border-color:rgba(255,93,120,.35)}.rap.late .rap-d span{color:var(--neg)}
+.rap.done{opacity:.6}.rap.done .t{text-decoration:line-through}
+.rap.flash{animation:rapf 1.6s ease}@keyframes rapf{0%,40%{background:rgba(var(--accrgb,129,140,248),.14)}100%{background:transparent}}
+.rap-a{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}.rap-a button{min-height:34px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--acc2);font-size:12.5px;font-weight:600;padding:0 11px;margin:0;flex:1 1 auto}.rap-a .ok{color:var(--pos);border-color:rgba(46,230,166,.35)}.rap-a .del{color:var(--neg)}
+.rap-btns{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:10px}.rap-btns .more-link{grid-column:auto;order:0}
+.rap-empty{margin:6px 0 4px}
+#rapForm{display:flex;flex-direction:column;gap:10px;padding-bottom:6px}#rapForm .rsug{margin:0}#rapForm .rsug button{font-size:12.5px;padding:6px 12px;min-height:34px}
+#sheet label.fl textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:13px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:16px;resize:vertical;min-height:64px}
+#sheet label.fl input[type=date],#sheet label.fl input[type=time]{-webkit-appearance:none;appearance:none;color-scheme:dark;text-align:left}
+.fl-l{font-size:12.5px;color:var(--mut);margin-bottom:-4px}
+.rapdone summary{margin-top:6px}
 </style>
 </head>
 <body>
@@ -508,7 +527,7 @@ async function unlock(code, remember, silent) {
 $('#lockForm').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#code').value; if (c) unlock(c, $('#remember').checked, false); });
 $('#lockBtn').addEventListener('click', () => {
   if (localStorage.getItem(LS_KEY) && !confirm('Verrouiller et oublier le code sur cet appareil ?')) return;
-  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
+  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#remember').checked = false;
 });
@@ -726,6 +745,7 @@ function renderAccueil() {
   </div>
   ${alertsHtml({ limit: 2 })}
   ${nAl > 2 ? `<button class="more-link" data-sheet="alertes">Voir les ${nAl} points à surveiller ${ICON.chev}</button>` : ''}
+  ${rapAccHtml()}
   <div class="card navcard"><h3>Explorer</h3>
     ${nav('prlv', "ST.emode='avenir';renderPrlv()", ICON.cal || ICON.home, 'Prochains prélèvements', nbTl + ' d’ici le ' + (b ? fshort(b.date) : '—') + ' · solde après chacun')}
     <div class="nrow" data-sheet="etsi" role="button" tabindex="0"><div class="nic">${ICON.spark}</div><div class="main"><div class="t">Et si…</div><div class="s">résilier un abonnement, dépenser ou gagner plus</div></div><span class="chev">${ICON.chev}</span></div>
@@ -1310,7 +1330,8 @@ function closeSheet(now) {
 document.addEventListener('click', (e) => {
   const p = e.target.closest('[data-payee]'); if (p && D) { e.preventDefault(); openPayee(+p.dataset.payee); return; }
   const n = e.target.closest('[data-sheet]'); if (n && D) { e.preventDefault(); openNamed(n.dataset.sheet); return; }
-  const c = e.target.closest('[data-cat]'); if (c && D) { e.preventDefault(); openCat(c.dataset.cat); }
+  const c = e.target.closest('[data-cat]'); if (c && D) { e.preventDefault(); openCat(c.dataset.cat); return; }
+  const r = e.target.closest('[data-rap]'); if (r && D) { e.preventDefault(); openRappels({ focus: r.dataset.rap }); }
 });
 const payeeOf = (nom) => (D.payees || []).find((p) => p.nom === nom);
 const payAttr = (nom) => { const p = payeeOf(nom); return p ? ` data-payee="${p.id}" role="button" tabindex="0"` : ''; };
@@ -1333,15 +1354,17 @@ function openNamed(k) {
   else if (k === 'etsi') openEtSi();
   else if (k === 'notifs') openNotifs();
   else if (k === 'reglages') openReglages();
+  else if (k === 'rappels') openRappels();
+  else if (k === 'rappel-new') openRappels({ nouveau: true });
   else if (k === 'timeline') openSheet(`<h3 class="sh-title">Prochains prélèvements</h3>${tlHtml(99, true)}`);
 }
 
 
 /* ---------------- v11: réglages, notifications, objectifs, et si, calendrier, catégories ---------------- */
-const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus';
+const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus', RAP_KEY = 'mf-rappels';
 const REG_DEF = { vue: 'hors', seuil: 100, paie: 3, prive: false, accent: 'indigo', verrou: 0 };
 const ACCENTS = { indigo: ['#818cf8', '#a5b4fc', '129,140,248', 'Indigo'], emeraude: ['#34d399', '#6ee7b7', '52,211,153', 'Émeraude'], ambre: ['#f59e0b', '#fcd34d', '245,158,11', 'Ambre'], rose: ['#f472b6', '#f9a8d4', '244,114,182', 'Rose'] };
-let REG = { ...REG_DEF }, OBJL = [];
+let REG = { ...REG_DEF }, OBJL = [], RAPL = [];
 const accHex = (k) => (ACCENTS[REG.accent] || ACCENTS.indigo)[k || 0];
 ICON.spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 async function encLoad(key) { const t = localStorage.getItem(key); if (!t || !MKEY) return null; try { const o = JSON.parse(t); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, MKEY, b64(o.ct)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; } }
@@ -1349,6 +1372,7 @@ async function encSave(key, val) { const iv = crypto.getRandomValues(new Uint8Ar
 async function loadLocal() {
   const r = await encLoad(REG_KEY); REG = { ...REG_DEF, ...(r && typeof r === 'object' ? r : {}) };
   const o = await encLoad(OBJ_KEY); OBJL = Array.isArray(o) ? o : [];
+  const rp = await encLoad(RAP_KEY); RAPL = Array.isArray(rp) ? rp.filter((r) => r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) : [];
   ST.carte = REG.vue === 'carte'; applyReg();
 }
 function applyReg() {
@@ -1396,7 +1420,7 @@ async function regChange(k, v) { REG[k] = v; if (k === 'vue') ST.carte = v === '
 
 /* privacy: tap a blurred card to reveal it for a few seconds */
 document.addEventListener('click', (e) => {
-  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, header, nav, #lock')) return;
+  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, #sheet .rapx, .rapcard, header, nav, #lock')) return;
   const c = e.target.closest('.card,.metric,.alert,.tl-row,.row,.hbar,.nrow'); if (!c || c.classList.contains('revealed')) return;
   if (c.closest('.revealed')) return;
   e.preventDefault(); e.stopPropagation(); c.classList.add('revealed'); setTimeout(() => c.classList.remove('revealed'), 6000);
@@ -1408,7 +1432,7 @@ let lastAct = Date.now(), hidAt = null;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else { if (hidAt && REG.verrou && Date.now() - hidAt > REG.verrou * 60000) softLock(); hidAt = null; } });
 setInterval(() => { if (D && REG.verrou && !document.hidden && Date.now() - lastAct > REG.verrou * 60000) softLock(); }, 15000);
 function softLock() {
-  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; SIM = null; CODE_MEM = null; closeSheet(true);
+  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; SIM = null; CODE_MEM = null; closeSheet(true);
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#lockErr').textContent = 'Verrouillé automatiquement.';
   $('#quickBtn').classList.toggle('hidden', !localStorage.getItem(LS_KEY));
@@ -1419,6 +1443,7 @@ $('#quickBtn').addEventListener('click', () => { const c = localStorage.getItem(
 const hsh = (t) => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 function notifItems() {
   const out = [], E = D.estimation, G = D.cagnotte;
+  rapNotifs().forEach((o) => out.push(o));
   (D.alertes || []).forEach((a) => out.push({ niv: a.niveau === 'rouge' ? 'r' : 'w', t: a.titre, x: a.texte, d: a.date, go: null }));
   if (E && E.decouvert) out.push({ niv: 'r', t: 'Découvert prévu fin ' + E.mois.split(' ')[0], x: 'Solde estimé ' + eur(E.solde_apres_prelevements) + ' avant la paie.', d: E.fin });
   (D.alertes_solde_bas || []).forEach((g) => out.push({ niv: 'r', t: 'Solde bas après ' + g.nom, x: flong(g.date) + ' : ' + eur(g.apres) + ' (seuil ' + eur(D.projection.seuil, 1) + ')', d: g.date }));
@@ -1426,11 +1451,11 @@ function notifItems() {
   if (G && G.prochain_appel && G.prochain_appel.manque) out.push({ niv: 'w', t: 'Cagnotte charges : il manquerait ≈ ' + eur(G.prochain_appel.manque, 1), x: 'Avant l’appel de copropriété du ' + fdate(G.prochain_appel.date) + '.', d: G.date, go: "ST.pat.mode='cagnotte';renderPat();show('epargne')" });
   (D.alertes_budget || []).filter((a) => a.niveau === 'rouge').forEach((a) => out.push({ niv: 'b', t: 'Budget dépassé : ' + a.categorie, x: eur(a.depense, 1) + ' sur ' + eur(a.budget, 1) + ' (' + nf0.format(a.pct) + ' %)', d: D.donnees_au, cat: a.categorie }));
   out.push({ niv: 'i', t: 'Données mises à jour', x: 'Relevés jusqu’au ' + fdate(D.donnees_au) + ', publiées le ' + freshTxt() + '.', d: D.donnees_au, fresh: true });
-  out.forEach((o) => (o.id = hsh(o.t + '|' + (o.fresh ? D.genere_le : ''))));
+  out.forEach((o) => (o.id = hsh(o.t + '|' + (o.fresh ? D.genere_le : '') + (o.k || ''))));
   return out;
 }
 const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')); } catch (e) { return new Set(); } };
-function updateBell() { if (!D) return; const s_ = seenSet(), n = notifItems().filter((o) => !s_.has(o.id)).length, b = $('#bellBdg'); b.textContent = n > 9 ? '9+' : n || ''; b.classList.toggle('on', n > 0); }
+function updateBell() { if (!D) return; const s_ = seenSet(), n = notifItems().filter((o) => o.stick || !s_.has(o.id)).length, b = $('#bellBdg'); b.textContent = n > 9 ? '9+' : n || ''; b.classList.toggle('on', n > 0); }
 function openNotifs() {
   const it = notifItems(), s_ = seenSet(), col = { r: 'var(--neg)', w: 'var(--warn)', b: 'var(--acc)', i: 'var(--pos)' };
   openSheet(`<h3 class="sh-title">Notifications</h3><p class="sub" style="margin-top:-6px">D’après tes dernières données · rien n’est envoyé, tout est calculé sur ton téléphone.</p>
@@ -1468,7 +1493,7 @@ function openReglages(keep) {
     <div class="set-card">
       <button class="set-btn" id="regCsv">Exporter les opérations (CSV)</button>
       <button class="set-btn danger" id="regReset">Réinitialiser les données locales</button>
-      <p class="s" style="margin:8px 2px 2px">Saisies manuelles, objectifs et réglages sont chiffrés avec ton code et restent sur ce téléphone.</p>
+      <p class="s" style="margin:8px 2px 2px">Saisies manuelles, objectifs, rappels et réglages sont chiffrés avec ton code et restent sur ce téléphone.</p>
     </div></div>`);
   if (keep) $('#sheet .sh-panel').scrollTop = y;
   const S = $('#sheet');
@@ -1485,9 +1510,9 @@ function openReglages(keep) {
   $('#regLock').addEventListener('click', () => { closeSheet(true); softLock(); $('#lockErr').textContent = ''; });
   $('#regCsv').addEventListener('click', exportCsv);
   $('#regReset').addEventListener('click', async () => {
-    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs et réglages ? Les données bancaires ne sont pas touchées.')) return;
-    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
-    MANUEL = []; OBJL = []; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
+    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs, rappels et réglages ? Les données bancaires ne sont pas touchées.')) return;
+    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, RAP_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
+    MANUEL = []; OBJL = []; RAPL = []; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
   });
 }
 function exportCsv() {
@@ -1498,6 +1523,119 @@ function exportCsv() {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = 'mes-finances-operations-' + isoToday() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000); toast(rows.length - 1 + ' opérations exportées');
+}
+
+/* ---------------- v12: rappels perso (chiffrés sur l’appareil) ---------------- */
+ICON.bellr = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const RAP_SUGG = ['Contrôle technique', 'Assurance auto', 'Assurance habitation', 'Rendez-vous médecin', 'Impôts', 'Entretien chaudière'];
+const RAP_REP = [['none', 'Aucune'], ['mois', 'Chaque mois'], ['an', 'Chaque année']];
+const rapH = (h) => (h ? h.replace(':', 'h') : '');
+const rapRepTxt = (r) => (r.rep === 'mois' ? 'chaque mois' : r.rep === 'an' ? 'chaque année' : '');
+function rapWhen(r) { const d = pd(r.date); if (r.heure) { const [h, m] = r.heure.split(':').map(Number); d.setHours(h, m, 0, 0); } else d.setHours(23, 59, 59, 0); return d; }
+function rapStat(r) {
+  const days = Math.round((pd(r.date) - pd(isoToday())) / 864e5), late = rapWhen(r) < new Date(), due = late || days <= 7;
+  const badge = late ? 'En retard' : days === 0 ? 'Aujourd’hui' : days === 1 ? 'Demain' : days <= 7 ? 'Dans ' + days + ' j' : '';
+  const txt = (late ? 'En retard · ' : '') + flong(r.date) + (r.heure ? ' à ' + rapH(r.heure) : '') + (late ? '' : ' · ' + relDay(r.date));
+  return { days, late, due, badge, txt, cls: late ? 'late' : due ? 'soon' : '' };
+}
+const rapActifs = () => RAPL.filter((r) => !r.fait).sort((a, b) => (a.date + (a.heure || '99')).localeCompare(b.date + (b.heure || '99')));
+function rapNext(r) {
+  const d = pd(r.date), day = r.jour || d.getDate(), y = d.getFullYear() + (r.rep === 'an' ? 1 : 0), m = d.getMonth() + (r.rep === 'mois' ? 1 : 0);
+  const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(day, last)));
+}
+function rapNotifs() {
+  return rapActifs().filter((r) => rapStat(r).due).map((r) => { const s_ = rapStat(r); return { niv: s_.late ? 'r' : 'w', t: 'Rappel : ' + r.titre, x: s_.txt + (r.note ? ' — ' + r.note : ''), d: r.date, go: "openNamed('rappels')", stick: true, k: '|' + r.date + (r.heure || '') }; });
+}
+function rapRow(r, full) {
+  const s_ = rapStat(r), d = pd(r.date), rt = rapRepTxt(r);
+  return `<div class="rap ${s_.cls}${r.fait ? ' done' : ''}" id="rap-${r.id}" ${full ? '' : `data-rap="${r.id}" role="button" tabindex="0"`}>
+    <div class="rap-d"><b>${d.getDate()}</b><span>${MOIS[d.getMonth()].replace('.', '')}</span></div>
+    <div class="main"><div class="t">${esc(r.titre)}</div><div class="s">${r.fait ? 'Fait le ' + fdate(r.fait_le || r.date) : esc(s_.txt)}${rt ? ' · ↻ ' + rt : ''}</div>${full && r.note ? `<div class="s note">${esc(r.note)}</div>` : ''}</div>
+    ${!r.fait && s_.badge ? `<span class="badge ${s_.late ? 'r' : 'w'}">${s_.badge}</span>` : ''}
+  </div>${full ? `<div class="rap-a">${r.fait ? `<button data-rundo="${r.id}">Rétablir</button>` : `<button class="ok" data-rdone="${r.id}">✓ Fait</button><button data-redit="${r.id}">Modifier</button><button data-rics="${r.id}" aria-label="Ajouter au calendrier (.ics)">Calendrier</button>`}<button class="del" data-rdel="${r.id}">Supprimer</button></div>` : ''}`;
+}
+function rapAccHtml() {
+  const act = rapActifs(), due = act.filter((r) => rapStat(r).due), late = due.some((r) => rapStat(r).late);
+  return `<div class="card rapcard"><div class="rap-h"><h3>Rappels</h3>${due.length ? `<span class="badge ${late ? 'r' : 'w'}">${due.length} ${late ? 'à traiter' : 'cette semaine'}</span>` : act.length ? `<span class="badge b">${act.length} prévu${act.length > 1 ? 's' : ''}</span>` : ''}</div>
+    ${act.length ? act.slice(0, 3).map((r) => rapRow(r, false)).join('') : `<p class="sub rap-empty">Contrôle technique, assurance, rendez-vous… Ajoute un rappel : il reste chiffré sur ce téléphone.</p>`}
+    <div class="rap-btns"><button class="more-link" data-sheet="rappels">${act.length > 3 ? 'Voir les ' + act.length + ' rappels' : 'Tous les rappels'} ${ICON.chev}</button><button class="more-link" data-sheet="rappel-new">+ Ajouter</button></div></div>`;
+}
+function icsFor(list) {
+  const tx = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const enc = new TextEncoder();
+  const fold = (l) => { const out = []; let cur = '', n = 0; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > 74) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } out.push(cur); return out.join('\r\n'); };
+  const loc = (d) => iso(d).replace(/-/g, '') + 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '00';
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mes finances//Rappels//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  list.forEach((r) => {
+    L.push('BEGIN:VEVENT', 'UID:' + r.id + '@mes-finances.local', 'DTSTAMP:' + stamp);
+    if (r.heure) { const a = rapWhen(r), b = new Date(a.getTime() + 36e5); L.push('DTSTART:' + loc(a), 'DTEND:' + loc(b)); }
+    else { const b = pd(r.date); b.setDate(b.getDate() + 1); L.push('DTSTART;VALUE=DATE:' + r.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + iso(b).replace(/-/g, '')); }
+    if (r.rep === 'mois') L.push('RRULE:FREQ=MONTHLY'); else if (r.rep === 'an') L.push('RRULE:FREQ=YEARLY');
+    L.push('SUMMARY:' + tx(r.titre)); if (r.note) L.push('DESCRIPTION:' + tx(r.note));
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(r.titre), 'TRIGGER:' + (r.heure ? '-PT1H' : '-PT15H'), 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR'); return L.map(fold).join('\r\n') + '\r\n';
+}
+function dlIcs(list, name) {
+  if (!list.length) return;
+  const url = URL.createObjectURL(new Blob([icsFor(list)], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); toast(list.length > 1 ? list.length + ' rappels exportés (.ics)' : 'Fichier calendrier créé');
+}
+const rapSlug = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'rappel';
+async function rapSave(opts) { await encSave(RAP_KEY, RAPL); if (D) { renderAccueil(); updateBell(); } openRappels({ keep: true, ...(opts || {}) }); haptic(); }
+function openRappels(opts) {
+  opts = opts || {}; const pn = $('#sheet .sh-panel'), y = opts.keep ? pn.scrollTop : 0;
+  if (!opts.keep) { ST.rapEdit = opts.edit || null; ST.rapForm = !!opts.nouveau; }
+  const act = rapActifs(), done = RAPL.filter((r) => r.fait), ed = RAPL.find((r) => r.id === ST.rapEdit) || null, open = !!ed || ST.rapForm || !act.length;
+  const rep = ed ? ed.rep || 'none' : ST.rapRep || 'none';
+  openSheet(`<div class="rapx"><h3 class="sh-title">Rappels</h3><p class="sub" style="margin-top:-6px">Chiffrés sur ce téléphone · rien n’est envoyé. « Calendrier » crée un fichier .ics à ajouter à ton calendrier iPhone.</p>
+    ${act.length ? `<div class="rap-list">${act.map((r) => rapRow(r, true)).join('')}</div>` : '<p class="sub rap-empty">Aucun rappel pour l’instant.</p>'}
+    <details class="objf rapf" ${open ? 'open' : ''}><summary><span>${ed ? 'Modifier « ' + esc(ed.titre) + ' »' : '+ Nouveau rappel'}</span><span class="chev">›</span></summary>
+      <form id="rapForm" autocomplete="off">
+        <label class="fl">Titre<input id="rTitre" maxlength="60" required placeholder="Contrôle technique, assurance…" value="${ed ? esc(ed.titre) : ''}"></label>
+        <div class="chips rsug">${RAP_SUGG.map((t) => `<button type="button" data-sugg="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <div class="frow"><label class="fl">Date<input id="rDate" type="date" required value="${ed ? ed.date : ''}"></label><label class="fl">Heure (option)<input id="rHeure" type="time" value="${ed ? ed.heure || '' : ''}"></label></div>
+        <div class="fl-l">Répétition</div><div class="seg mini" id="rRep">${RAP_REP.map(([v, l]) => `<button type="button" class="${rep === v ? 'on' : ''}" data-rrep="${v}">${l}</button>`).join('')}</div>
+        <label class="fl">Note (option)<textarea id="rNote" maxlength="200" rows="2" placeholder="Numéro de contrat, adresse…">${ed ? esc(ed.note || '') : ''}</textarea></label>
+        <div id="rErr" class="neg" style="font-size:13px"></div>
+        <button class="btn" type="submit">${ed ? 'Enregistrer' : 'Ajouter le rappel'}</button>${ed || ST.rapForm ? '<button class="set-btn" type="button" id="rCancel">Annuler</button>' : ''}
+      </form></details>
+    ${done.length ? `<details class="objf rapdone"><summary><span>Terminés (${done.length})</span><span class="chev">›</span></summary>${done.map((r) => rapRow(r, true)).join('')}</details>` : ''}
+    ${act.length > 1 ? `<button class="set-btn" id="rIcsAll">Exporter tous les rappels (.ics)</button>` : ''}</div>`);
+  const S = $('#sheet');
+  if (opts.keep) S.querySelector('.sh-panel').scrollTop = y;
+  if (opts.focus) { const el = S.querySelector('#rap-' + CSS.escape(opts.focus)); if (el) { setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); el.classList.add('flash'); } }
+  if (opts.nouveau || opts.edit) setTimeout(() => { const f = S.querySelector('.rapf'); if (f) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+  const f = S.querySelector('#rapForm'), d = S.querySelector('#rDate');
+  if (!d.value) d.value = iso(new Date(Date.now() + 7 * 864e5));
+  S.querySelector('.rapf').addEventListener('toggle', (e) => (ST.rapForm = e.target.open && !ed));
+  S.querySelectorAll('[data-sugg]').forEach((b) => b.addEventListener('click', () => { S.querySelector('#rTitre').value = b.dataset.sugg; if (/assurance|impôts|technique|chaudière/i.test(b.dataset.sugg)) S.querySelectorAll('[data-rrep]').forEach((x) => x.classList.toggle('on', x.dataset.rrep === 'an')); }));
+  S.querySelectorAll('[data-rrep]').forEach((b) => b.addEventListener('click', () => S.querySelectorAll('[data-rrep]').forEach((x) => x.classList.toggle('on', x === b))));
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const err = S.querySelector('#rErr');
+    const titre = S.querySelector('#rTitre').value.trim(), date = d.value, heure = S.querySelector('#rHeure').value, note = S.querySelector('#rNote').value.trim();
+    const rp = (S.querySelector('[data-rrep].on') || {}).dataset; const repv = rp ? rp.rrep : 'none';
+    if (!titre) { err.textContent = 'Donne un titre.'; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(pd(date))) { err.textContent = 'Date invalide.'; return; }
+    if (heure && !/^\d{2}:\d{2}$/.test(heure)) { err.textContent = 'Heure invalide.'; return; }
+    const r = { id: ed ? ed.id : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), titre: titre.slice(0, 60), date, heure: heure || '', rep: ['mois', 'an'].includes(repv) ? repv : 'none', note: note.slice(0, 200), jour: pd(date).getDate(), cree: ed ? ed.cree : isoToday() };
+    const i = RAPL.findIndex((x) => x.id === r.id); if (i >= 0) RAPL[i] = r; else RAPL.push(r);
+    ST.rapEdit = null; ST.rapForm = false; await rapSave({ focus: r.id }); toast(ed ? 'Rappel modifié' : 'Rappel ajouté');
+  });
+  const c = S.querySelector('#rCancel'); if (c) c.addEventListener('click', () => { ST.rapEdit = null; ST.rapForm = false; openRappels({ keep: true }); });
+  const byId = (id) => RAPL.find((x) => x.id === id);
+  S.querySelectorAll('[data-redit]').forEach((b) => b.addEventListener('click', () => openRappels({ edit: b.dataset.redit })));
+  S.querySelectorAll('[data-rdone]').forEach((b) => b.addEventListener('click', async () => {
+    const r = byId(b.dataset.rdone); if (!r) return;
+    if (r.rep === 'mois' || r.rep === 'an') { const nx = rapNext(r); if (!confirm('Marquer « ' + r.titre + ' » comme fait ? Le prochain rappel passera au ' + fdate(nx) + '.')) return; r.date = nx; await rapSave({ focus: r.id }); toast('Fait · prochain le ' + fdate(nx)); }
+    else { if (!confirm('Marquer « ' + r.titre + ' » comme fait ?')) return; r.fait = true; r.fait_le = isoToday(); await rapSave(); toast('Rappel terminé'); }
+  }));
+  S.querySelectorAll('[data-rundo]').forEach((b) => b.addEventListener('click', async () => { const r = byId(b.dataset.rundo); if (!r) return; r.fait = false; delete r.fait_le; await rapSave({ focus: r.id }); toast('Rappel rétabli'); }));
+  S.querySelectorAll('[data-rdel]').forEach((b) => b.addEventListener('click', async () => { const r = byId(b.dataset.rdel); if (!r || !confirm('Supprimer le rappel « ' + r.titre + ' » ?')) return; RAPL = RAPL.filter((x) => x.id !== r.id); if (ST.rapEdit === r.id) ST.rapEdit = null; await rapSave(); toast('Rappel supprimé'); }));
+  S.querySelectorAll('[data-rics]').forEach((b) => b.addEventListener('click', () => { const r = byId(b.dataset.rics); if (r) dlIcs([r], 'rappel-' + rapSlug(r.titre) + '.ics'); }));
+  const all = S.querySelector('#rIcsAll'); if (all) all.addEventListener('click', () => dlIcs(rapActifs(), 'mes-rappels.ics'));
 }
 
 /* objectifs locaux (chiffrés) */
