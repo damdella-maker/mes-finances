@@ -426,6 +426,13 @@ body.prive .revealed .num,body.prive .revealed .big,body.prive .revealed .bignum
 .pel-v{margin:4px 0 2px}.pel-v>span:first-child{font-size:22px;font-weight:700}.pelcard .s{font-size:12.5px;color:var(--mut);line-height:1.35}.warn{color:var(--warn)}
 .pel-pal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.pel-pal span{text-align:center;font-size:11.5px;font-weight:600;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.05);color:var(--dim)}.pel-pal span.on{background:rgba(56,189,248,.16);color:#7dd3fc}
 .bm-l{position:relative;padding-right:22px}.kv small{display:block;font-size:11.5px;color:var(--dim);font-weight:400;margin-top:1px}.kv>span{min-width:0}
+.pm-prog{margin:10px 0 2px}.pm-bar{height:7px;border-radius:9px;background:rgba(255,93,120,.22);overflow:hidden}.pm-bar>div{height:100%;background:var(--pos);border-radius:9px}
+.pm-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mut);margin-top:6px}.pm-l b{color:var(--txt,#fff)}
+.pm-r .pm-d{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;margin-right:10px}
+.pm-r.ok .pm-d{background:rgba(46,230,166,.16);color:var(--pos)}.pm-r.ko .pm-d{background:rgba(255,93,120,.16);color:var(--neg)}
+.pm-r.ok .s{color:var(--pos)}.pm-r.ko .s{color:var(--neg)}.pm-r.ok b.num{color:var(--pos)}.pm-r.ko b.num{color:var(--neg)}
+.cd.pm-ok{box-shadow:inset 0 0 0 1.5px rgba(46,230,166,.75)}.cd.pm-ko{box-shadow:inset 0 0 0 1.5px rgba(255,93,120,.7)}
+.bm-l.pm-ok{border-left:3px solid var(--pos);padding-left:8px}.bm-l.pm-ko{border-left:3px solid var(--neg);padding-left:8px}.st-ok{color:var(--pos)}.st-ko{color:var(--neg)}
 .bm-ok,.bm-w{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:700}.bm-ok{color:var(--pos)}.bm-w{color:var(--warn)}
 .bm-split{height:10px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin:8px 0 6px}.bm-split div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .bm-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.bm-row .main{flex:1;min-width:0}.bm-row .t{font-size:14px;font-weight:600}.bm-row .s{font-size:12px;color:var(--mut)}
@@ -830,7 +837,7 @@ function conseilsHtml() {
   <button class="more-link wide" data-sheet="etsi">${ICON.spark} Et si… je résiliais un abonnement ?</button>
   <div class="card"><h3>Le calcul</h3><p class="sub">${esc(C.regle)}</p>
     <div class="kv"><span>Salaire attendu le ${fshort(C.date_paie)}</span><b class="num pos">${eurS(C.salaire)}</b></div>
-    ${C.groupes.map((g) => `<div class="kv"><span>${esc(g.groupe)}${g.groupe === 'Sport' && C.fitness ? ' <span class="badge w">en cours de résiliation</span>' : ''}</span><b class="num neg">${eurS(-g.montant)}</b></div>`).join('')}
+    ${C.groupes.map((g) => `<div class="kv"><span>${esc(g.groupe)}${g.groupe === 'Sport' && C.fitness ? ' <span class="badge w">dernier prélèvement en décembre</span>' : ''}</span><b class="num neg">${eurS(-g.montant)}</b></div>`).join('')}
     <div class="kv"><span>Charges appart → cagnotte Livret A (ta part)</span><b class="num neg">${eurS(-C.charges_appart)}</b></div>
     <div class="kv"><span>Courses avec ${esc(LB().partage)} → Revolut</span><b class="num neg">${eurS(-C.courses)}</b></div>
     <div class="kv total"><span><b>Reste hors carte</b></span><b class="num ${glow(C.capacite)}" style="font-size:17px">${eurS(C.capacite)}</b></div>
@@ -921,9 +928,26 @@ function loanCard(p, i) {
     ${p.approx ? `<p class="sub" style="margin:8px 0 0">${p.type_echeance === 'progressive' ? 'Échéance progressive : projection approximative (mensualité lissée recalculée ≈ ' + eur(p.mensualite_calculee) + ').' : 'Projection approximative, calculée avec le TAEG.'}</p>` : ''}
   </div>`;
 }
+/* ---------------- v15: statut des prélèvements du mois ---------------- */
+const PMI = () => (D.prlv_mois && D.prlv_mois.items) || [];
+const pmOk = (x) => x.statut === 'passe';
+const pmLbl = (x) => pmOk(x) ? `passé le ${fdate(x.op.date)}${Math.abs(Math.abs(x.op.montant) - x.montant) >= 0.01 ? ' · ' + eur(Math.abs(x.op.montant)) : ''}` : x.statut === 'en_retard' ? 'en retard · pas encore vu sur le compte' : 'pas encore passé';
+function pmProgHtml() {
+  const P = D.prlv_mois; if (!P || !P.n_total) return '';
+  return `<div class="pm-prog"><div class="pm-bar"><div style="width:${(100 * P.n_passes / P.n_total).toFixed(1)}%"></div></div><div class="pm-l"><span><b class="num">${P.n_passes}/${P.n_total}</b> prélèvements passés</span><span><b class="num">${eur(P.restant)}</b> restant</span></div></div>`;
+}
+const pmRow = (x) => `<div class="row pm-r ${pmOk(x) ? 'ok' : 'ko'}"><i class="pm-d">${pmOk(x) ? '✓' : '!'}</i><div class="main"><div class="t">${esc(x.nom)}${x.dernier_prlv ? ' <span class="badge w">dernier prélèvement</span>' : ''}</div><div class="s">${fdate(x.date)} · ${pmLbl(x)}</div></div><b class="num">${eur(x.montant)}</b></div>`;
+function pmCardHtml() {
+  const P = D.prlv_mois; if (!P || !P.n_total) return '';
+  return `<div class="card" id="pmCard"><h3>Prélèvements de ${esc(P.mois.split(' ')[0])}</h3>${pmProgHtml()}
+    <div style="margin-top:8px">${P.items.map(pmRow).join('')}</div>
+    <p class="sub" style="margin:8px 0 0">Vert = opération vue sur le compte (libellé, montant, date). Rouge = pas encore passé. Recalculé à chaque mise à jour · données au ${fdate(P.donnees_au)}.</p></div>`;
+}
+const pmCls = (ds) => { const L = PMI().filter((x) => x.date === ds); return !L.length ? '' : L.every(pmOk) ? 'pm-ok' : 'pm-ko'; };
+const pmDayHtml = (ds) => { const L = PMI().filter((x) => x.date === ds); return L.length ? `<div style="margin-bottom:6px">${L.map(pmRow).join('')}</div>` : ''; };
 function renderPrlv() {
   const A = D.abonnements.slice().sort((a, b) => (b.montant || 0) - (a.montant || 0));
-  const flagCls = (f) => (/^Hausse|Nouveau|malgré/.test(f) ? 'r' : /Baisse/.test(f) ? 'g' : /Résiliation|irrégulières|Écart/.test(f) ? 'w' : 'b');
+  const flagCls = (f) => (/^Hausse|Nouveau|malgré|après la résiliation/.test(f) ? 'r' : /Baisse|^Résilié$/.test(f) ? 'g' : /Résiliation|irrégulières|Écart|Dernier/.test(f) ? 'w' : 'b');
   const byMonth = {};
   D.calendrier.forEach((c) => { const k = c.date.slice(0, 7); (byMonth[k] = byMonth[k] || []).push(c); });
   const calHtml = Object.entries(byMonth).map(([k, list]) => {
@@ -937,7 +961,7 @@ function renderPrlv() {
   const lgParts = [['Prêt immobilier', Lg.pret_immo, '#818cf8'], ['Charges appart (ta part, cagnotte)', Lg.charges_appart || 0, '#c084fc'], ['Assurance habitation', Lg.assurance_habitation, '#34d399'], ['Assurance de prêt', Lg.assurance_pret || 0, '#38bdf8']].filter((x) => x[1] > 0);
   const EM = ST.emode || 'avenir';
   $('#v-prlv').innerHTML = `<h2>Échéances</h2>${seg('emode', [['avenir', 'À venir'], ['cal', 'Calendrier'], ['prets', 'Prêts'], ['abos', 'Abos']], EM)}
-  ${EM === 'avenir' ? `${tlHtml(8)}${projHtml()}` : ''}
+  ${EM === 'avenir' ? `${pmCardHtml()}${tlHtml(8)}${projHtml()}` : ''}
   ${EM === 'cal' ? calMonthHtml() : ''}
   ${EM === 'abos' ? `<div class="grid2">
     <div class="metric"><div class="l">Prêts / mois</div><div class="v">${cu(D.total_prets, 'eur', 'g-acc')}</div><div class="d">${nf0.format(D.part_prets)} % du revenu régulier</div></div>
@@ -1656,15 +1680,17 @@ function mensuelHtml() {
     <div class="lbl"><span>Budget mensuel incompressible</span><span class="badge b" style="margin:0">ton budget · ${fdate(M.date)}</span></div>
     <div class="big ${glow(M.reste_a_vivre)}"><span class="num">≈ ${splitEur(M.reste_a_vivre)}</span></div>
     <div class="meta">Reste à vivre : salaire <b class="num">${eur(M.salaire)}</b> − engagé <b class="num">${eur(M.total_engage)}</b></div>
-    <div class="chips2"><span class="chip">Hors carte (appli) <b class="num">${eurS(C.capacite, 1)}</b></span><span class="chip">Écart prélèvements <b class="num">${eurS(M.ecart_prelevements)}</b></span></div></div>
-  <div class="card"><h3>Charges fixes</h3>${M.charges_fixes.map((x) => `<div class="kv bm-l"><span>${esc(x.nom)}<small>${x.appli == null ? 'pas trouvé dans tes prélèvements' : ok(x) ? '= prélèvements de l’appli' : 'appli : ' + eur(x.appli) + ' (' + eurS(x.ecart) + ')'}</small></span><b class="num">${eur(x.montant)}</b>${ok(x) ? '<i class="bm-ok">✓</i>' : '<i class="bm-w">≠</i>'}</div>`).join('')}
+    <div class="chips2"><span class="chip">Hors carte (appli) <b class="num">${eurS(C.capacite, 1)}</b></span><span class="chip">Écart prélèvements <b class="num">${eurS(M.ecart_prelevements)}</b></span></div>${pmProgHtml()}</div>
+  <div class="card"><h3>Charges fixes</h3>${M.charges_fixes.map((x) => `<div class="kv bm-l ${x.statut_mois ? (x.statut_mois === 'passe' ? 'pm-ok' : 'pm-ko') : ''}"><span>${esc(x.nom)}<small>${x.statut_mois ? (x.statut_mois === 'passe' ? '<span class="st-ok">✓ passé ce mois</span> · ' : `<span class="st-ko">${x.statut_mois === 'en_retard' ? 'en retard' : 'pas encore passé'}${x.n_mois > 1 ? ' (' + x.passes + '/' + x.n_mois + ')' : ''}</span> · `) : ''}${x.appli == null ? 'pas trouvé dans tes prélèvements' : ok(x) ? '= prélèvements de l’appli' : 'appli : ' + eur(x.appli) + ' (' + eurS(x.ecart) + ')'}</small></span><b class="num">${eur(x.montant)}</b>${ok(x) ? '<i class="bm-ok">✓</i>' : '<i class="bm-w">≠</i>'}</div>`).join('')}
     <div class="kv total"><span><b>Total charges fixes</b></span><b class="num">${eur(M.total_charges_fixes)}</b></div></div>
   <div class="card"><h3>Autres provisions</h3>${M.provisions.map((x) => `<div class="kv"><span>${esc(x.nom)}</span><b class="num">${eur(x.montant)}</b></div>`).join('')}
     <div class="kv total"><span><b>Total engagé</b></span><b class="num">${eur(M.total_engage)}</b></div>
     <div class="kv"><span>Salaire (ton budget)</span><b class="num pos">${eurS(M.salaire)}</b></div>
     <div class="kv total"><span><b>Reste à vivre</b></span><b class="num ${glow(M.reste_a_vivre)}" style="font-size:17px">≈ ${eur(M.reste_a_vivre)}</b></div></div>
+  ${(M.temporaires || []).length ? `<div class="card"><h3>Temporaire</h3><p class="sub">Charges qui s’arrêtent bientôt : comptées seulement le mois indiqué.</p>${M.temporaires.map((t) => { const its = PMI().filter((x) => t.detail.some((d_) => d_.nom === x.nom)), st = its.length ? (its.every(pmOk) ? 'pm-ok' : 'pm-ko') : ''; return `<div class="kv bm-l ${st}"><span>${esc(t.nom)}<small>${its.length ? (st === 'pm-ok' ? '<span class="st-ok">✓ passé</span> · ' : '<span class="st-ko">pas encore passé</span> · ') : ''}seulement en ${MOISL[+t.mois.slice(5, 7) - 1]} ${t.mois.slice(0, 4)}, puis plus rien</small></span><b class="num">${eur(t.montant)}</b></div>`; }).join('')}
+    <div class="kv total"><span><b>Reste à vivre en ${MOISL[+M.temporaires[0].mois.slice(5, 7) - 1]}</b></span><b class="num ${glow(M.reste_a_vivre_temporaire)}">≈ ${eur(M.reste_a_vivre_temporaire)}</b></div></div>` : ''}
   <div class="card"><h3>Écarts avec tes prélèvements</h3><p class="sub">L’appli prévoit <b class="num">${eur(M.total_prelevements_appli)}</b> de prélèvements en ${esc(C.mois.split(' ')[0])}, ton budget <b class="num">${eur(M.total_charges_fixes)}</b> : <b class="num">${eurS(M.ecart_prelevements)}</b>. Rien n’est supprimé.</p>
-    ${M.hors_budget.map((h) => `<div class="kv"><span>${esc(h.nom)}<small>pas dans ton budget${h.fitness ? ' · résiliation en cours' : h.incertain ? ' · incertain' : ''}</small></span><b class="num warn">${eurS(h.montant)}</b></div>`).join('')}
+    ${M.hors_budget.map((h) => `<div class="kv"><span>${esc(h.nom)}<small>pas dans ton budget${h.fitness ? ' · dernier prélèvement' : h.incertain ? ' · incertain' : ''}</small></span><b class="num warn">${eurS(h.montant)}</b></div>`).join('')}
     ${M.charges_fixes.filter((x) => x.appli != null && !ok(x)).map((x) => `<div class="kv"><span>${esc(x.nom)} : ${eur(x.appli)} dans l’appli<small>${x.detail.map((d_) => esc(d_.nom.replace(/\s*—\s*contrat.*$/, '')) + ' ' + eur(d_.montant) + (d_.incertain ? ' (incertain)' : '')).join(' · ')}</small></span><b class="num warn">${eurS(x.ecart)}</b></div>`).join('')}
     ${Math.abs(M.salaire - M.salaire_appli) >= 0.01 ? `<div class="kv"><span>Salaire : ${eur(M.salaire)} dans ton budget<small>dernier salaire relevé ${eur(M.salaire_appli)} (utilisé pour le hors carte)</small></span><b class="num">${eurS(r2(M.salaire - M.salaire_appli))}</b></div>` : ''}</div>
   <div class="card bm-edit"><h3>Reste à vivre réparti</h3><p class="sub">Tes plafonds de dépenses variables (carte) dans les ${eur(M.reste_a_vivre, 1)}. Modifiables, chiffrés sur ce téléphone.</p>
@@ -1993,7 +2019,7 @@ function bindObj(root) {
 
 /* Et si… */
 function openEtSi() {
-  const A = D.abonnements.filter((a) => a.montant > 0).slice().sort((a, b) => b.montant - a.montant), H = D.hors_carte, T = D.douze_mois || {};
+  const A = D.abonnements.filter((a) => a.montant > 0 && a.statut !== 'resilie').slice().sort((a, b) => b.montant - a.montant), H = D.hors_carte, T = D.douze_mois || {};
   openSheet(`<h3 class="sh-title">Et si…</h3><p class="sub" style="margin-top:-6px">Impact sur ta fin de mois hors carte, dès ${esc(H.fin_mois_suivant.mois)}.</p>
     <div class="set-card"><div class="set-sec" style="margin:4px 2px 6px">Je résilie</div>
     ${A.map((a, i) => `<label class="ck"><input type="checkbox" data-ab="${i}"><span class="main"><span class="t">${esc(a.nom)}</span>${/fitness/i.test(a.nom) ? '<span class="s">déjà retiré des projections à partir de janvier</span>' : ''}</span><b class="num">${eurS(a.montant)}</b></label>`).join('')}</div>
@@ -2033,7 +2059,7 @@ function calMonthHtml() {
   for (let d = 1; d <= nd; d++) {
     const ds = cur + '-' + String(d).padStart(2, '0'), L_ = byDay[ds] || [], wk = (off + d - 1) % 7 >= 5;
     const tot = L_.reduce((a, c) => a + (c.montant || 0), 0);
-    cells += `<button class="cd ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${wk ? 'wk' : ''} ${ds < today ? 'past' : ''}" data-day="${ds}"><b>${d}</b><span class="dots">${L_.slice(0, 4).map((c) => `<i style="background:${col(c)}"></i>`).join('')}</span>${L_.length && Math.abs(tot) >= 1 ? `<small class="num">${tot > 0 ? '+' : ''}${nf0.format(tot)}</small>` : ''}</button>`;
+    cells += `<button class="cd ${ds === today ? 'today' : ''} ${pmCls(ds)} ${ds === sel ? 'sel' : ''} ${wk ? 'wk' : ''} ${ds < today ? 'past' : ''}" data-day="${ds}"><b>${d}</b><span class="dots">${L_.slice(0, 4).map((c) => `<i style="background:${col(c)}"></i>`).join('')}</span>${L_.length && Math.abs(tot) >= 1 ? `<small class="num">${tot > 0 ? '+' : ''}${nf0.format(tot)}</small>` : ''}</button>`;
   }
   const mi = months.indexOf(cur), pv = months[mi - 1], nx = months[mi + 1];
   const fut = all.filter((c) => c.date >= today && c.montant != null && c.type !== 'interne'), totP = fut.filter((c) => c.montant < 0).reduce((a, c) => a + c.montant, 0), totR = fut.filter((c) => c.montant > 0).reduce((a, c) => a + c.montant, 0);
@@ -2041,7 +2067,7 @@ function calMonthHtml() {
   return `<div class="card calc"><div class="mstep" data-calnav><button data-cm="${pv || ''}" ${pv ? '' : 'disabled'} aria-label="Mois précédent">‹</button><div><b>${MOISL[m - 1]} ${y}</b><span>à venir : ${eurS(r2(totP), 1)} · paie ${eurS(r2(totR), 1)}</span></div><button data-cm="${nx || ''}" ${nx ? '' : 'disabled'} aria-label="Mois suivant">›</button></div>
     <div class="cal-h">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div><div class="cal-g">${cells}</div>
     <div class="cal-lg"><span><i style="background:#34d399"></i>paie</span><span><i style="background:#fb923c"></i>prélèvement</span><span><i style="background:${accHex(0)}"></i>prêt</span><span><i style="background:#f472b6"></i>virement oblig.</span><span><i style="background:#52525b"></i>passé</span></div></div>
-  ${sel ? `<div class="card"><h3>${flong(sel)}</h3>${dayL.length ? dayL.map((c) => { const p = c.pid != null ? D.payees[c.pid] : payeeOf(c.nom); return `<div class="row tap"${p ? ` data-payee="${p.id}" role="button"` : ''}>${av(c.nom, col(c))}<div class="main"><div class="t">${esc(c.nom)}</div><div class="s">${c.type === 'passe' || c.type === 'rentree_passe' ? 'débité' : c.type === 'interne' ? 'épargne, non déduite' : c.type === 'charge' ? 'payé par la cagnotte' : c.incertain ? 'date estimée' : 'prévu'}</div></div><div class="amt num ${c.montant > 0 ? 'pos' : ''}">${c.montant == null ? '≈ ' + eurS(c.dernier, 1) : eurS(c.montant)}</div></div>`; }).join('') : '<p class="sub">Rien ce jour-là.</p>'}</div>` : ''}`;
+  ${sel ? `<div class="card"><h3>${flong(sel)}</h3>${pmDayHtml(sel)}${dayL.length ? dayL.map((c) => { const p = c.pid != null ? D.payees[c.pid] : payeeOf(c.nom); return `<div class="row tap"${p ? ` data-payee="${p.id}" role="button"` : ''}>${av(c.nom, col(c))}<div class="main"><div class="t">${esc(c.nom)}</div><div class="s">${c.type === 'passe' || c.type === 'rentree_passe' ? 'débité' : c.type === 'interne' ? 'épargne, non déduite' : c.type === 'charge' ? 'payé par la cagnotte' : c.incertain ? 'date estimée' : 'prévu'}</div></div><div class="amt num ${c.montant > 0 ? 'pos' : ''}">${c.montant == null ? '≈ ' + eurS(c.dernier, 1) : eurS(c.montant)}</div></div>`; }).join('') : '<p class="sub">Rien ce jour-là.</p>'}</div>` : ''}`;
 }
 function bindCal(root) {
   root.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => { ST.cald = b.dataset.day; renderPrlv(); }));
