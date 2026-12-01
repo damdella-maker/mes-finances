@@ -420,6 +420,17 @@ body.prive .revealed .num,body.prive .revealed .big,body.prive .revealed .bignum
 .qnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.qnav .btn{padding:13px}
 #actForm{display:flex;flex-direction:column;gap:10px}
 .act-a{display:flex;gap:6px;margin-top:6px}.act-a button{min-height:30px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--acc2);font-size:12px;font-weight:600;padding:0 11px;margin:0}.act-a .del{color:var(--neg)}
+/* v14 PEL + budget mensuel */
+#v-accueil>.pelcard{order:3}
+.pelcard{cursor:pointer}.pel-top{display:flex;gap:14px;align-items:center}.pel-top .main{flex:1;min-width:0}.pel-top h3{margin:0;font-size:15px}
+.pel-v{margin:4px 0 2px}.pel-v>span:first-child{font-size:22px;font-weight:700}.pelcard .s{font-size:12.5px;color:var(--mut);line-height:1.35}.warn{color:var(--warn)}
+.pel-pal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.pel-pal span{text-align:center;font-size:11.5px;font-weight:600;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.05);color:var(--dim)}.pel-pal span.on{background:rgba(56,189,248,.16);color:#7dd3fc}
+.bm-l{position:relative;padding-right:22px}.kv small{display:block;font-size:11.5px;color:var(--dim);font-weight:400;margin-top:1px}.kv>span{min-width:0}
+.bm-ok,.bm-w{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:700}.bm-ok{color:var(--pos)}.bm-w{color:var(--warn)}
+.bm-split{height:10px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin:8px 0 6px}.bm-split div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.bm-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.bm-row .main{flex:1;min-width:0}.bm-row .t{font-size:14px;font-weight:600}.bm-row .s{font-size:12px;color:var(--mut)}
+.bm-in{display:flex;align-items:center;gap:4px}.bm-in input{width:76px;text-align:right;padding:9px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:16px;min-height:40px}.bm-in span{color:var(--mut);font-size:13px}
+#v-budget .seg button{font-size:12.5px;padding:9px 3px}
 </style>
 </head>
 <body>
@@ -545,7 +556,7 @@ async function unlock(code, remember, silent) {
 $('#lockForm').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#code').value; if (c) unlock(c, $('#remember').checked, false); });
 $('#lockBtn').addEventListener('click', () => {
   if (localStorage.getItem(LS_KEY) && !confirm('Verrouiller et oublier le code sur cet appareil ?')) return;
-  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
+  localStorage.removeItem(LS_KEY); D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; PELO = null; BUDL = null; SIM = null; CODE_MEM = null; closeSheet(true); $('#quickBtn').classList.add('hidden');
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#remember').checked = false;
 });
@@ -654,7 +665,7 @@ const seg = (id, opts, cur) => `<div class="seg" data-seg="${id}">${opts.map(([v
 function bindSeg(root, id, fn) { root.querySelectorAll(`[data-seg="${id}"] button`).forEach((b) => b.addEventListener('click', () => { fn(b.dataset.val); animate(root); })); }
 
 /* ---------------- views ---------------- */
-const ST = { budget: { mode: 'budgets', vue: 'releves', catp: 'moy', bilan: null }, pat: { mode: 'patrimoine' } };
+const ST = { budget: { mode: 'mensuel', vue: 'releves', catp: 'moy', bilan: null }, pat: { mode: 'patrimoine' } };
 try { ST.carte = localStorage.getItem('mf-carte') === '1'; } catch (e) { ST.carte = false; }
 const haptic = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
 document.addEventListener('pointerdown', (e) => { const t = e.target.closest('.card[onclick],.metric[onclick],button,.tl-row,summary'); if (!t) return; t.classList.remove('press'); void t.offsetWidth; t.classList.add('press'); if (t.matches('button,summary')) haptic(); }, { passive: true });
@@ -759,10 +770,11 @@ function renderAccueil() {
     ${nx ? `<div class="metric tap"${payAttr(nx.nom)}><div class="ic" style="background:rgba(251,146,60,.15);color:#fb923c">${ICON.cal || ICON.home}</div><div class="l">Prochain prélèvement</div><div class="v">${cu(nx.montant, 'eur')}</div><div class="d clamp">${esc(nx.nom)}<br>${relDay(nx.date)} · ${fshort(nx.date)}</div></div>` : ''}
     ${G ? `<div class="metric tap" ${goto('epargne', "ST.pat.mode='cagnotte';renderPat()")}><div class="ic" style="background:rgba(192,132,252,.16);color:#c084fc">${ICON.home}</div><div class="l">Cagnotte charges</div><div class="v">${cu(G.solde, 'eur0')}</div><div class="d">${G.prochain_appel && G.prochain_appel.manque ? `<span class="neg">manque ≈ ${eur(G.prochain_appel.manque, 1)}</span><br>avant le ${fshort(G.prochain_appel.date)}` : 'suffit pour le prochain appel'}</div></div>` : ''}
     <div class="metric tap" ${goto('epargne', "ST.pat.mode='livrets';renderPat()")}><div class="ic" style="background:rgba(46,230,166,.14);color:var(--pos)">${ICON.wallet}</div><div class="l">Épargne LEP</div><div class="v">${cu(ep.lep, 'eur0', 'g-pos')}</div><div class="d">${lepNext ? eurS(-lepNext.montant, 1) + ' prévu le ' + fshort(lepNext.date) : 'au ' + fdate(ep.date)}</div></div>
-    <div class="metric tap" ${goto('budget', "ST.budget.mode='conseils';renderBudget()")}><div class="ic" style="background:rgba(107,140,255,.16);color:var(--acc)">${ICON.scale}</div><div class="l">Reste / mois</div><div class="v">${cu(C.capacite, 'eurS0', glow(C.capacite))}</div><div class="d">hors carte<br>${eurS(C.capacite_sans_fitness, 1)} dès janvier</div></div>
+    <div class="metric tap" ${goto('budget', "ST.budget.mode='conseils';renderBudget()")}><div class="ic" style="background:rgba(107,140,255,.16);color:var(--acc)">${ICON.scale}</div><div class="l">Reste / mois</div><div class="v">${cu(C.capacite, 'eurS0', glow(C.capacite))}</div><div class="d">hors carte<br>${D.budget_mensuel ? '≈ ' + eur(D.budget_mensuel.reste_a_vivre, 1) + ' selon ton budget' : eurS(C.capacite_sans_fitness, 1) + ' dès janvier'}</div></div>
   </div>
   ${alertsHtml({ limit: 2 })}
   ${nAl > 2 ? `<button class="more-link" data-sheet="alertes">Voir les ${nAl} points à surveiller ${ICON.chev}</button>` : ''}
+  ${pelCardHtml(true)}
   ${immoAccHtml()}
   ${rapAccHtml()}
   <div class="card navcard"><h3>Explorer</h3>
@@ -778,9 +790,10 @@ function renderAccueil() {
 /* ---- Budget tab ---- */
 function renderBudget() {
   const root = $('#v-budget'), S = ST.budget;
-  const head = `<h2>Budget</h2>${seg('bmode', [['budgets', 'Budgets'], ['conseils', 'Conseils'], ['analyse', 'Analyse'], ['bilan', 'Bilan']], S.mode)}`;
+  const head = `<h2>Budget</h2>${seg('bmode', [['mensuel', 'Mensuel'], ['budgets', 'Budgets'], ['conseils', 'Conseils'], ['analyse', 'Analyse'], ['bilan', 'Bilan']], S.mode)}`;
   let body = '';
-  if (S.mode === 'budgets') body = budgetsHtml();
+  if (S.mode === 'mensuel') body = D.budget_mensuel ? mensuelHtml() : budgetsHtml();
+  else if (S.mode === 'budgets') body = budgetsHtml();
   else if (S.mode === 'conseils') body = conseilsHtml();
   else if (S.mode === 'bilan') body = bilanHtml();
   else body = analyseHtml();
@@ -790,6 +803,7 @@ function renderBudget() {
   bindSeg(root, 'vue', (v) => { S.vue = v; renderBudget(); });
   bindSeg(root, 'catp', (v) => { S.catp = v; renderBudget(); });
   bindSeg(root, 'bil', (v) => { S.bilan = v; renderBudget(); });
+  if (S.mode === 'mensuel') bindMensuel(root);
 }
 function budgetsHtml() {
   const B = D.budgets;
@@ -812,7 +826,7 @@ function conseilsHtml() {
     <div class="lbl"><span>Reste par mois · hors carte · ${esc(C.mois)}</span>${carteSwitch()}</div>
     <div class="big ${glow(C.capacite)}">${cu(C.capacite, 'eur0')}</div>
     <div class="meta" style="margin-top:6px">${esc(C.message)}</div>
-    <div class="chips2"><span class="chip">Sans Fitness Park <b class="num">${eurS(C.capacite_sans_fitness, 1)}</b></span>${D.hors_carte ? `<span class="chip">Fin ${esc(D.hors_carte.fin_mois_suivant.mois.split(' ')[0])} hors carte <b class="num">${eur(D.hors_carte.fin_mois_suivant.solde, 1)}</b></span>` : ''}<span class="chip carte-only">Avec carte habituelle <b class="num ${cls(C.reste_avec_habitudes)}">${eurS(C.reste_avec_habitudes, 1)}</b></span></div></div>
+    <div class="chips2">${D.budget_mensuel ? `<span class="chip" style="border-color:rgba(var(--accrgb),.45)">Selon ton budget <b class="num">≈ ${eur(D.budget_mensuel.reste_a_vivre)}</b></span>` : ''}<span class="chip">Sans Fitness Park <b class="num">${eurS(C.capacite_sans_fitness, 1)}</b></span>${D.hors_carte ? `<span class="chip">Fin ${esc(D.hors_carte.fin_mois_suivant.mois.split(' ')[0])} hors carte <b class="num">${eur(D.hors_carte.fin_mois_suivant.solde, 1)}</b></span>` : ''}<span class="chip carte-only">Avec carte habituelle <b class="num ${cls(C.reste_avec_habitudes)}">${eurS(C.reste_avec_habitudes, 1)}</b></span></div></div>
   <button class="more-link wide" data-sheet="etsi">${ICON.spark} Et si… je résiliais un abonnement ?</button>
   <div class="card"><h3>Le calcul</h3><p class="sub">${esc(C.regle)}</p>
     <div class="kv"><span>Salaire attendu le ${fshort(C.date_paie)}</span><b class="num pos">${eurS(C.salaire)}</b></div>
@@ -821,6 +835,7 @@ function conseilsHtml() {
     <div class="kv"><span>Courses avec ${esc(LB().partage)} → Revolut</span><b class="num neg">${eurS(-C.courses)}</b></div>
     <div class="kv total"><span><b>Reste hors carte</b></span><b class="num ${glow(C.capacite)}" style="font-size:17px">${eurS(C.capacite)}</b></div>
     <div class="kv"><span class="mut">Sans Fitness Park (${eur(C.fitness)})</span><b class="num ${cls(C.capacite_sans_fitness)}">${eurS(C.capacite_sans_fitness)}</b></div>
+    ${D.budget_mensuel ? `<div class="kv" data-bm="1" onclick="ST.budget.mode='mensuel';renderBudget()" style="cursor:pointer"><span><b>Selon ton budget</b> <span class="mut">(reste à vivre, salaire ${eur(D.budget_mensuel.salaire)})</span></span><b class="num ${glow(D.budget_mensuel.reste_a_vivre)}">${eurS(D.budget_mensuel.reste_a_vivre)}</b></div>` : ''}
     <div class="kv carte-only"><span class="mut">Avec tes dépenses carte habituelles (moyenne ${eur(C.depenses_carte_moyennes)}/mois)</span><b class="num ${cls(C.reste_avec_habitudes)}">${eurS(C.reste_avec_habitudes)}</b></div>
     <div class="kv carte-only"><span class="mut">Avec tes budgets carte (${eur(C.variable_budgets, 1)}/mois)</span><b class="num ${cls(C.reste_avec_budgets)}">${eurS(C.reste_avec_budgets)}</b></div>
     <p class="sub" style="margin:10px 0 0">Sans opérations carte. Solde le plus bas avant la paie : ${eur(C.solde_avant_paie)}.<span class="carte-only"> ${esc(C.message_carte || '')}</span></p>
@@ -996,8 +1011,8 @@ function patrimoineHtml() {
 }
 function objectifsHtml() {
   const O = D.objectifs;
-  return `${objLocalHtml()}<div class="alert bleu"><div class="ai">${ICON.info}</div><div><div class="at">Objectifs ${esc(O.statut || '')}</div><div class="ax">Sur le LEP uniquement (le Livret A est la cagnotte charges). Rythme = capacité d’épargne du mois (${eur(D.conseils.montant_conseille, 1)}), si tu ne fais pas d’autres dépenses carte.</div></div></div>
-  ${O.liste.map((o, i) => { const col = ['#34d399', '#818cf8', '#c084fc', '#fb923c'][i % 4]; return `<div class="card">
+  return `${pelCardHtml(false)}${objLocalHtml()}<div class="alert bleu"><div class="ai">${ICON.info}</div><div><div class="at">Objectifs ${esc(O.statut || '')}</div><div class="ax">Sur le LEP uniquement (le Livret A est la cagnotte charges). Rythme = capacité d’épargne du mois (${eur(D.conseils.montant_conseille, 1)}), si tu ne fais pas d’autres dépenses carte.</div></div></div>
+  ${O.liste.filter((o) => o.id !== 'pel').map((o, i) => { const col = ['#34d399', '#818cf8', '#c084fc', '#fb923c'][i % 4]; return `<div class="card">
     <div style="display:flex;gap:16px;align-items:center">${ring(o.pct, col, 84)}
     <div style="min-width:0"><h3>${esc(o.nom)}</h3><div class="sub" style="margin:0">${esc(o.description || '')}</div>
     <div class="num" style="font-size:21px;font-weight:750;margin-top:4px">${eur(o.actuel, 1)} <span class="mut" style="font-size:14px;font-weight:550">/ ${eur(o.cible, 1)}</span></div></div></div>
@@ -1096,7 +1111,7 @@ function livretsHtml() {
   return `<div class="card hero" style="border-color:rgba(46,230,166,.28);background:radial-gradient(120% 140% at 100% 0%,rgba(46,230,166,.22),transparent 55%),radial-gradient(120% 120% at 0% 100%,rgba(107,140,255,.18),transparent 55%),linear-gradient(160deg,#0f1d1c,#0b0f1d)">
     <div class="lbl"><span>Épargne · LEP</span><span class="badge g" style="margin:0">au ${fdate(E.date)}</span></div>
     <div class="big g-pos"><span class="num">${splitEur(E.lep)}</span></div>
-    <div class="chips2"><span class="chip">Livret A (cagnotte charges) <b class="num">${eur(E.livret_a)}</b></span><span class="chip">Parts sociales <b class="num">${eur(E.parts_sociales, 1)}</b></span></div>
+    <div class="chips2"><span class="chip">Livret A (cagnotte charges) <b class="num">${eur(E.livret_a)}</b></span><span class="chip">Parts sociales <b class="num">${eur(E.parts_sociales, 1)}</b></span><span class="chip" data-sheet="pel" role="button">PEL <b class="num">${D.pelx && D.pelx.connu ? eur(D.pelx.solde, 1) : 'à renseigner'}</b></span></div>
     ${v.total ? `<div class="meta" style="margin-top:12px">Épargne nette depuis le ${fdate(pts[0].date)} : <b class="num ${glow(v.total.net)}">${eurS(v.total.net)}</b></div>` : ''}
   </div>
   <div class="card" ${goto('epargne', "ST.pat.mode='cagnotte';renderPat()")} style="cursor:pointer"><h3>Livret A · cagnotte charges</h3><p class="sub">Qui a versé quoi, prochain appel de copropriété : onglet Cagnotte ›</p></div>
@@ -1379,6 +1394,7 @@ function openNamed(k) {
   else if (k === 'reglages') openReglages();
   else if (k === 'rappels') openRappels();
   else if (k === 'immo') openImmoQ();
+  else if (k === 'pel') openPel();
   else if (k === 'immo-src') openImmoSrc();
   else if (k === 'actif-new') openActif();
   else if (k === 'rappel-new') openRappels({ nouveau: true });
@@ -1387,10 +1403,10 @@ function openNamed(k) {
 
 
 /* ---------------- v11: réglages, notifications, objectifs, et si, calendrier, catégories ---------------- */
-const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus', RAP_KEY = 'mf-rappels', IMMO_KEY = 'mf-immo', ACT_KEY = 'mf-actifs';
+const REG_KEY = 'mf-reglages', OBJ_KEY = 'mf-obj', SEEN_KEY = 'mf-vus', RAP_KEY = 'mf-rappels', IMMO_KEY = 'mf-immo', ACT_KEY = 'mf-actifs', PEL_KEY = 'mf-pel', BUD_KEY = 'mf-budgets';
 const REG_DEF = { vue: 'hors', seuil: 100, paie: 3, prive: false, accent: 'indigo', verrou: 0 };
 const ACCENTS = { indigo: ['#818cf8', '#a5b4fc', '129,140,248', 'Indigo'], emeraude: ['#34d399', '#6ee7b7', '52,211,153', 'Émeraude'], ambre: ['#f59e0b', '#fcd34d', '245,158,11', 'Ambre'], rose: ['#f472b6', '#f9a8d4', '244,114,182', 'Rose'] };
-let REG = { ...REG_DEF }, OBJL = [], RAPL = [], IMQ = null, ACTL = [];
+let REG = { ...REG_DEF }, OBJL = [], RAPL = [], IMQ = null, ACTL = [], PELO = null, BUDL = null;
 const accHex = (k) => (ACCENTS[REG.accent] || ACCENTS.indigo)[k || 0];
 ICON.spark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 async function encLoad(key) { const t = localStorage.getItem(key); if (!t || !MKEY) return null; try { const o = JSON.parse(t); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(o.iv) }, MKEY, b64(o.ct)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; } }
@@ -1401,6 +1417,8 @@ async function loadLocal() {
   const rp = await encLoad(RAP_KEY); RAPL = Array.isArray(rp) ? rp.filter((r) => r && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) : [];
   const iq = await encLoad(IMMO_KEY); IMQ = iq && typeof iq === 'object' ? iq : null;
   const al = await encLoad(ACT_KEY); ACTL = Array.isArray(al) ? al : [];
+  const pl = await encLoad(PEL_KEY); PELO = pl && typeof pl === 'object' ? pl : null;
+  const bl = await encLoad(BUD_KEY); BUDL = bl && typeof bl === 'object' ? bl : null;
   ST.carte = REG.vue === 'carte'; applyReg();
 }
 function applyReg() {
@@ -1442,13 +1460,13 @@ function applySettingsData(X) {
     X.alerte_point_bas = P.min && P.min.solde < seuil ? { solde: P.min.solde, date: P.min.date, seuil } : null; }
   return X;
 }
-function buildD() { return applyPatLocal(applySettingsData(applyManual(clone(RAW)))); }
+function buildD() { return applyPatLocal(applyPel(applyBudLocal(applySettingsData(applyManual(clone(RAW)))))); }
 function rerender() { const pn = $('#sheet .sh-panel'), y = window.scrollY; renderAccueil(); renderBudget(); renderPrlv(); renderPat(); renderOps(ST.opsf || 'all', ''); netState(); updateBell(); document.body.classList.toggle('show-carte', !!ST.carte); window.scrollTo(0, y); return pn; }
 async function regChange(k, v) { REG[k] = v; if (k === 'vue') ST.carte = v === 'carte'; applyReg(); await saveReg(); D = buildD(); rerender(); openReglages(true); haptic(); }
 
 /* privacy: tap a blurred card to reveal it for a few seconds */
 document.addEventListener('click', (e) => {
-  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, #sheet .rapx, #sheet .imq, #sheet .actx, .rapcard, [data-sheet], [data-aedit], [data-adel], header, nav, #lock')) return;
+  if (!document.body.classList.contains('prive') || e.target.closest('#sheet .set, #sheet .rapx, #sheet .imq, #sheet .actx, #sheet .pelx, .pelcard, #v-budget .bm-edit, .rapcard, [data-sheet], [data-aedit], [data-adel], header, nav, #lock')) return;
   const c = e.target.closest('.card,.metric,.alert,.tl-row,.row,.hbar,.nrow'); if (!c || c.classList.contains('revealed')) return;
   if (c.closest('.revealed')) return;
   e.preventDefault(); e.stopPropagation(); c.classList.add('revealed'); setTimeout(() => c.classList.remove('revealed'), 6000);
@@ -1460,7 +1478,7 @@ let lastAct = Date.now(), hidAt = null;
 document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else { if (hidAt && REG.verrou && Date.now() - hidAt > REG.verrou * 60000) softLock(); hidAt = null; } });
 setInterval(() => { if (D && REG.verrou && !document.hidden && Date.now() - lastAct > REG.verrou * 60000) softLock(); }, 15000);
 function softLock() {
-  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; SIM = null; CODE_MEM = null; closeSheet(true);
+  if (!D) return; D = null; RAW = null; MKEY = null; MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; PELO = null; BUDL = null; SIM = null; CODE_MEM = null; closeSheet(true);
   document.querySelectorAll('.view').forEach((v) => (v.innerHTML = ''));
   $('#app').classList.add('hidden'); $('#lock').classList.remove('hidden'); $('#lockErr').textContent = 'Verrouillé automatiquement.';
   $('#quickBtn').classList.toggle('hidden', !localStorage.getItem(LS_KEY));
@@ -1472,6 +1490,7 @@ const hsh = (t) => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.c
 function notifItems() {
   const out = [], E = D.estimation, G = D.cagnotte;
   rapNotifs().forEach((o) => out.push(o));
+  pelNotifs().forEach((o) => out.push(o));
   (D.alertes || []).forEach((a) => out.push({ niv: a.niveau === 'rouge' ? 'r' : 'w', t: a.titre, x: a.texte, d: a.date, go: null }));
   if (E && E.decouvert) out.push({ niv: 'r', t: 'Découvert prévu fin ' + E.mois.split(' ')[0], x: 'Solde estimé ' + eur(E.solde_apres_prelevements) + ' avant la paie.', d: E.fin });
   (D.alertes_solde_bas || []).forEach((g) => out.push({ niv: 'r', t: 'Solde bas après ' + g.nom, x: flong(g.date) + ' : ' + eur(g.apres) + ' (seuil ' + eur(D.projection.seuil, 1) + ')', d: g.date }));
@@ -1543,9 +1562,9 @@ function openReglages(keep) {
   $('#regLock').addEventListener('click', () => { closeSheet(true); softLock(); $('#lockErr').textContent = ''; });
   $('#regCsv').addEventListener('click', exportCsv);
   $('#regReset').addEventListener('click', async () => {
-    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs, rappels, actifs ajoutés, réponses sur l’appartement et réglages ? Les données bancaires ne sont pas touchées.')) return;
-    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, RAP_KEY, IMMO_KEY, ACT_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
-    MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
+    if (!confirm('Supprimer de ce téléphone les saisies manuelles, objectifs, PEL, budgets modifiés, rappels, actifs ajoutés, réponses sur l’appartement et réglages ? Les données bancaires ne sont pas touchées.')) return;
+    [MAN_KEY, MAN_KEY + '-ancien', OBJ_KEY, RAP_KEY, IMMO_KEY, ACT_KEY, PEL_KEY, BUD_KEY, REG_KEY, SEEN_KEY, 'mf-accent', 'mf-carte'].forEach((k) => localStorage.removeItem(k));
+    MANUEL = []; OBJL = []; RAPL = []; IMQ = null; ACTL = []; PELO = null; BUDL = null; REG = { ...REG_DEF }; ST.carte = false; applyReg(); D = buildD(); rerender(); openReglages(true); toast('Données locales réinitialisées');
   });
 }
 function exportCsv() {
@@ -1556,6 +1575,110 @@ function exportCsv() {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = url; a.download = 'mes-finances-operations-' + isoToday() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000); toast(rows.length - 1 + ' opérations exportées');
+}
+
+/* ---------------- v14: PEL et budget mensuel ---------------- */
+function applyPel(X) {
+  const S = X.pel || { nom: 'PEL', cible: 10000, solde: 0, solde_a_renseigner: true, versement_mensuel: null, versement_a_renseigner: true };
+  const o = PELO || {};
+  const cible = +o.cible > 0 ? +o.cible : S.cible || 10000;
+  const connu = o.solde != null ? true : !S.solde_a_renseigner, solde = o.solde != null ? +o.solde : +S.solde || 0;
+  const mens = o.mensuel != null ? +o.mensuel : S.versement_mensuel, mensConnu = o.mensuel != null || !S.versement_a_renseigner;
+  const pct = cible ? Math.min(100, 100 * solde / cible) : 0, reste = Math.max(0, cible - solde);
+  const nm = reste <= 0 ? 0 : mens > 0 ? Math.ceil(reste / mens) : null;
+  const eta = nm == null ? null : iso(addMo(isoToday(), nm));
+  const palier = [25, 50, 75, 100].filter((p) => pct >= p).pop() || 0;
+  X.pelx = { cible, solde: r2(solde), connu, mensuel: mens, mensConnu, pct, reste: r2(reste), mois: nm, eta, palier, date: o.solde != null ? o.solde_date || o.maj : S.solde_date, local: !!PELO, source: o.solde != null || o.mensuel != null || o.cible ? 'saisi sur ce téléphone' : S.source || '' };
+  const P = X.patrimoine_detail, A = P && (P.actifs || []).find((a) => a.nom === 'PEL' && a.type === 'epargne');
+  if (A && connu) {
+    const before = A.valeur == null ? 0 : A.valeur; A.valeur = r2(solde); A.date = X.pelx.date || A.date; A.source = X.pelx.source || A.source;
+    P.manquants = (P.manquants || []).filter((n) => n !== 'PEL'); X._dPel = r2(solde - before);
+  }
+  return X;
+}
+function pelNotifs() {
+  const P = D.pelx; if (!P) return [];
+  const out = [], go = "openNamed('pel')";
+  if (P.palier) out.push({ niv: 'i', t: 'Objectif PEL : ' + P.palier + ' % atteint' + (P.palier === 100 ? ' 🎉' : ''), x: eur(P.solde, 1) + ' sur ' + eur(P.cible, 1) + '.', d: P.date || D.donnees_au, go, k: '|pel' + P.palier });
+  if (!P.connu) out.push({ niv: 'w', t: 'PEL : solde à renseigner', x: 'Saisis ton solde PEL et ton versement mensuel pour suivre l’objectif de ' + eur(P.cible, 1) + '.', d: D.donnees_au, go });
+  else if (!P.mensConnu || !(P.mensuel > 0)) { if (P.palier < 100) out.push({ niv: 'w', t: 'PEL : versement mensuel à renseigner', x: 'Sans versement mensuel, pas de date estimée pour l’objectif.', d: D.donnees_au, go }); }
+  else if (P.date && P.palier < 100 && (pd(isoToday()) - pd(P.date)) / 864e5 > 35) out.push({ niv: 'w', t: 'PEL : versement du mois à vérifier', x: 'Dernier solde saisi le ' + fdate(P.date) + ' : mets-le à jour après ton versement de ' + eur(P.mensuel, 1) + '.', d: P.date, go, k: '|pelv' + isoToday().slice(0, 7) });
+  return out;
+}
+function pelCardHtml(compact) {
+  const P = D.pelx; if (!P) return '';
+  const when = P.mois === 0 ? 'objectif atteint 🎉' : P.eta ? '≈ ' + MOISL[pd(P.eta).getMonth()] + ' ' + pd(P.eta).getFullYear() + ' · ' + P.mois + ' mois' : 'date estimée : ajoute un versement mensuel';
+  const pal = `<div class="pel-pal">${[25, 50, 75, 100].map((p) => `<span class="${P.pct >= p ? 'on' : ''}">${p} %</span>`).join('')}</div>`;
+  return `<div class="card pelcard ${compact ? 'compact' : ''}" data-sheet="pel" role="button" tabindex="0">
+    <div class="pel-top">${ring(P.pct, '#38bdf8', compact ? 62 : 80)}
+      <div class="main"><div class="rap-h" style="margin:0"><h3>PEL · objectif ${eur(P.cible, 1)}</h3>${!P.connu ? '<span class="badge w">à renseigner</span>' : ''}</div>
+        <div class="pel-v"><span class="num">${P.connu ? eur(P.solde, 1) : '0 €'}</span><span class="mut"> / ${eur(P.cible, 1)}</span></div>
+        <div class="s">Versement : ${P.mensConnu && P.mensuel > 0 ? '<b class="num">' + eur(P.mensuel, 1) + '/mois</b>' : '<span class="warn">à renseigner</span>'} · ${esc(when)}</div></div></div>
+    ${compact ? '' : pal + `<div class="s mut" style="font-size:12px;margin-top:8px">${P.connu ? 'Solde ' + (P.date ? 'au ' + fdate(P.date) + ' · ' : '') + esc(P.source) : 'Aucun solde PEL dans tes relevés pour l’instant.'} · touche pour modifier</div>`}</div>`;
+}
+function openPel() {
+  const P = D.pelx, o = PELO || {};
+  openSheet(`<div class="pelx"><h3 class="sh-title">PEL · objectif</h3><p class="sub" style="margin-top:-6px">Tes valeurs remplacent celles des données et restent chiffrées sur ce téléphone.</p>
+    <form id="pelForm" autocomplete="off">
+      <label class="fl">Objectif (€)<input id="pCible" inputmode="decimal" value="${P.cible}"></label>
+      <div class="frow"><label class="fl">Solde actuel (€)<input id="pSolde" inputmode="decimal" placeholder="à renseigner" value="${P.connu ? P.solde : ''}"></label><label class="fl">Au<input id="pDate" type="date" value="${o.solde_date || P.date || isoToday()}"></label></div>
+      <label class="fl">Versement mensuel (€)<input id="pMens" inputmode="decimal" placeholder="à renseigner" value="${P.mensConnu && P.mensuel != null ? P.mensuel : ''}"></label>
+      <div id="pErr" class="neg" style="font-size:13px"></div>
+      <button class="btn" type="submit">Enregistrer</button>${PELO ? '<button class="set-btn danger" type="button" id="pReset">Revenir aux données de l’appli</button>' : ''}
+    </form></div>`);
+  const S = $('#sheet'), num = (id) => { const t = String(S.querySelector(id).value).replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const v = parseFloat(t); return isFinite(v) ? v : NaN; };
+  S.querySelector('#pelForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const err = S.querySelector('#pErr'), c = num('#pCible'), so = num('#pSolde'), me = num('#pMens'), dt = S.querySelector('#pDate').value;
+    if (!(c > 0) || c > 1e6) { err.textContent = 'Objectif invalide.'; return; }
+    if (so !== null && !(so >= 0)) { err.textContent = 'Solde invalide.'; return; }
+    if (me !== null && !(me >= 0)) { err.textContent = 'Versement invalide.'; return; }
+    PELO = { cible: r2(c), solde: so === null ? null : r2(so), solde_date: so === null ? null : (/^\d{4}-\d{2}-\d{2}$/.test(dt) ? dt : isoToday()), mensuel: me === null ? null : r2(me), maj: isoToday() };
+    if (PELO.solde === null) delete PELO.solde; if (PELO.mensuel === null) delete PELO.mensuel;
+    await encSave(PEL_KEY, PELO); D = buildD(); rerender(); closeSheet(); toast('PEL mis à jour'); haptic();
+  });
+  const r = S.querySelector('#pReset'); if (r) r.addEventListener('click', async () => { if (!confirm('Effacer tes valeurs PEL saisies sur ce téléphone ?')) return; PELO = null; localStorage.removeItem(PEL_KEY); D = buildD(); rerender(); closeSheet(); toast('Valeurs PEL effacées'); });
+}
+/* budgets variables : plafonds modifiables (chiffrés) */
+function applyBudLocal(X) {
+  const B = X.budgets; if (!B || !BUDL) return X;
+  const so = B.seuil_orange || 0.8;
+  B.lignes.forEach((l) => { if (BUDL[l.categorie] != null) { l.budget = r2(+BUDL[l.categorie]); l.local = true; } l.pct = l.budget ? r2(100 * l.depense / l.budget) : (l.depense > 0 ? 999 : 0); l.reste = r2(l.budget - l.depense); l.statut = l.pct > 100 ? 'rouge' : l.pct >= so * 100 ? 'orange' : 'vert'; });
+  B.lignes.sort((a, b) => b.pct - a.pct); B.total_budget = r2(B.lignes.reduce((a, l) => a + l.budget, 0));
+  X.alertes_budget = B.lignes.filter((l) => l.statut !== 'vert').map((l) => ({ categorie: l.categorie, depense: l.depense, budget: l.budget, pct: l.pct, niveau: l.statut }));
+  const C = X.conseils; if (C) { C.variable_budgets = B.total_budget; C.reste_avec_budgets = r2(C.capacite - B.total_budget); }
+  return X;
+}
+function mensuelHtml() {
+  const M = D.budget_mensuel, B = D.budgets, C = D.conseils, ok = (x) => x.ecart != null && Math.abs(x.ecart) < 0.01;
+  const alloc = r2(B.lignes.reduce((a, l) => a + (+l.budget || 0), 0)), libre = r2(M.reste_a_vivre - alloc);
+  const lines = [...B.lignes].sort((a, b) => b.budget - a.budget || a.categorie.localeCompare(b.categorie));
+  return `<div class="card hero" style="border-color:rgba(var(--accrgb),.3)">
+    <div class="lbl"><span>Budget mensuel incompressible</span><span class="badge b" style="margin:0">ton budget · ${fdate(M.date)}</span></div>
+    <div class="big ${glow(M.reste_a_vivre)}"><span class="num">≈ ${splitEur(M.reste_a_vivre)}</span></div>
+    <div class="meta">Reste à vivre : salaire <b class="num">${eur(M.salaire)}</b> − engagé <b class="num">${eur(M.total_engage)}</b></div>
+    <div class="chips2"><span class="chip">Hors carte (appli) <b class="num">${eurS(C.capacite, 1)}</b></span><span class="chip">Écart prélèvements <b class="num">${eurS(M.ecart_prelevements)}</b></span></div></div>
+  <div class="card"><h3>Charges fixes</h3>${M.charges_fixes.map((x) => `<div class="kv bm-l"><span>${esc(x.nom)}<small>${x.appli == null ? 'pas trouvé dans tes prélèvements' : ok(x) ? '= prélèvements de l’appli' : 'appli : ' + eur(x.appli) + ' (' + eurS(x.ecart) + ')'}</small></span><b class="num">${eur(x.montant)}</b>${ok(x) ? '<i class="bm-ok">✓</i>' : '<i class="bm-w">≠</i>'}</div>`).join('')}
+    <div class="kv total"><span><b>Total charges fixes</b></span><b class="num">${eur(M.total_charges_fixes)}</b></div></div>
+  <div class="card"><h3>Autres provisions</h3>${M.provisions.map((x) => `<div class="kv"><span>${esc(x.nom)}</span><b class="num">${eur(x.montant)}</b></div>`).join('')}
+    <div class="kv total"><span><b>Total engagé</b></span><b class="num">${eur(M.total_engage)}</b></div>
+    <div class="kv"><span>Salaire (ton budget)</span><b class="num pos">${eurS(M.salaire)}</b></div>
+    <div class="kv total"><span><b>Reste à vivre</b></span><b class="num ${glow(M.reste_a_vivre)}" style="font-size:17px">≈ ${eur(M.reste_a_vivre)}</b></div></div>
+  <div class="card"><h3>Écarts avec tes prélèvements</h3><p class="sub">L’appli prévoit <b class="num">${eur(M.total_prelevements_appli)}</b> de prélèvements en ${esc(C.mois.split(' ')[0])}, ton budget <b class="num">${eur(M.total_charges_fixes)}</b> : <b class="num">${eurS(M.ecart_prelevements)}</b>. Rien n’est supprimé.</p>
+    ${M.hors_budget.map((h) => `<div class="kv"><span>${esc(h.nom)}<small>pas dans ton budget${h.fitness ? ' · résiliation en cours' : h.incertain ? ' · incertain' : ''}</small></span><b class="num warn">${eurS(h.montant)}</b></div>`).join('')}
+    ${M.charges_fixes.filter((x) => x.appli != null && !ok(x)).map((x) => `<div class="kv"><span>${esc(x.nom)} : ${eur(x.appli)} dans l’appli<small>${x.detail.map((d_) => esc(d_.nom.replace(/\s*—\s*contrat.*$/, '')) + ' ' + eur(d_.montant) + (d_.incertain ? ' (incertain)' : '')).join(' · ')}</small></span><b class="num warn">${eurS(x.ecart)}</b></div>`).join('')}
+    ${Math.abs(M.salaire - M.salaire_appli) >= 0.01 ? `<div class="kv"><span>Salaire : ${eur(M.salaire)} dans ton budget<small>dernier salaire relevé ${eur(M.salaire_appli)} (utilisé pour le hors carte)</small></span><b class="num">${eurS(r2(M.salaire - M.salaire_appli))}</b></div>` : ''}</div>
+  <div class="card bm-edit"><h3>Reste à vivre réparti</h3><p class="sub">Tes plafonds de dépenses variables (carte) dans les ${eur(M.reste_a_vivre, 1)}. Modifiables, chiffrés sur ce téléphone.</p>
+    <div class="bm-split"><div style="width:${Math.min(100, 100 * alloc / M.reste_a_vivre).toFixed(1)}%"></div></div>
+    <div class="ir-l" style="margin-bottom:6px"><span>Réparti <b class="num">${eur(alloc, 1)}</b></span><span class="${libre < 0 ? 'neg' : 'pos'}">${libre < 0 ? 'Dépasse de ' : 'Non réparti '}<b class="num">${eur(Math.abs(libre), 1)}</b></span></div>
+    ${lines.map((l) => `<div class="bm-row"><div class="main"><div class="t">${esc(l.categorie)}${l.local ? ' <span class="badge b">modifié</span>' : ''}</div><div class="s">ce mois : <span class="num" style="color:${stColor(l.statut)}">${eur(l.depense, 1)}</span> · ${nf0.format(Math.min(999, l.pct))} %</div></div><div class="bm-in"><input inputmode="decimal" data-bcat="${esc(l.categorie)}" value="${l.budget}" aria-label="Plafond ${esc(l.categorie)}"><span>€</span></div></div>`).join('')}
+    ${BUDL ? '<button class="set-btn danger" id="bmReset">Revenir aux plafonds proposés</button>' : ''}</div>`;
+}
+function bindMensuel(root) {
+  root.querySelectorAll('[data-bcat]').forEach((inp) => inp.addEventListener('change', async () => {
+    const v = parseFloat(String(inp.value).replace(/\s/g, '').replace(',', '.')); if (!(v >= 0) || v > 1e5) { inp.value = ''; toast('Montant invalide'); return; }
+    BUDL = { ...(BUDL || {}), [inp.dataset.bcat]: r2(v) }; await encSave(BUD_KEY, BUDL); const y = window.scrollY; D = buildD(); rerender(); window.scrollTo(0, y); toast('Plafond enregistré'); haptic();
+  }));
+  const r = root.querySelector('#bmReset'); if (r) r.addEventListener('click', async () => { if (!confirm('Revenir aux plafonds proposés pour toutes les catégories ?')) return; BUDL = null; localStorage.removeItem(BUD_KEY); D = buildD(); rerender(); toast('Plafonds réinitialisés'); });
 }
 
 /* ---------------- v13: appartement (estimation) et actifs ajoutés ---------------- */
@@ -1586,7 +1709,8 @@ function applyPatLocal(X) {
   const P = X.patrimoine_detail; if (!P) return X;
   const A = (P.actifs || []).find((a) => a.estimation); let dImmo = 0;
   if (A) { const c = immoCalc(A.estimation, IMQ); dImmo = r2(c.mid - A.valeur); A.valeur = c.mid; A.calc = c; if (c.methode !== 'tendance') { A.source = c.methode === 'perso' ? 'valeur saisie sur ce téléphone' : 'estimation à partir de tes réponses'; A.hypothese = c.label; } P.immo_ajuste = c.methode !== 'tendance'; }
-  const TY = { societe: 'Sociétés', immobilier: 'Immobilier', autre: 'Autres' };
+  const dPel = X._dPel || 0;
+  const TY = { societe: 'Sociétés', immobilier: 'Immobilier', autre: 'Autres', epargne: 'Épargne' };
   let addA = 0, addD = 0; const dated = [];
   (ACTL || []).forEach((o) => {
     const k = Math.min(100, Math.max(0, +o.pct || 100)) / 100, v = r2((+o.valeur || 0) * k), dt = r2((+o.dette || 0) * k);
@@ -1594,11 +1718,11 @@ function applyPatLocal(X) {
     if (dt) P.dettes.push({ type: o.type || 'autre', nom: 'Dette – ' + o.nom, valeur: dt, date: o.date || null, source: 'ajoutée sur ce téléphone', local: true });
     addA += v; addD += dt; dated.push([o.date || X.donnees_au, v - dt]);
   });
-  const dTot = r2(dImmo + addA - addD); if (!dImmo && !addA && !addD) return X;
-  P.brut = r2(P.brut + dImmo + addA); P.dettes_total = r2(P.dettes_total + addD); P.net = r2(P.brut - P.dettes_total);
+  const dTot = r2(dImmo + dPel + addA - addD); if (!dImmo && !dPel && !addA && !addD) return X;
+  P.brut = r2(P.brut + dImmo + dPel + addA); P.dettes_total = r2(P.dettes_total + addD); P.net = r2(P.brut - P.dettes_total);
   const pt = {}; (P.par_type || []).forEach((t) => (pt[t.type] = { ...t }));
   const bump = (ty, v) => { if (!v) return; if (!pt[ty]) pt[ty] = { type: ty, label: TY[ty] || ty, valeur: 0 }; pt[ty].valeur = r2(pt[ty].valeur + v); };
-  bump('immobilier', dImmo); (ACTL || []).forEach((o) => bump(o.type || 'autre', r2((+o.valeur || 0) * Math.min(100, Math.max(0, +o.pct || 100)) / 100)));
+  bump('immobilier', dImmo); bump('epargne', dPel); (ACTL || []).forEach((o) => bump(o.type || 'autre', r2((+o.valeur || 0) * Math.min(100, Math.max(0, +o.pct || 100)) / 100)));
   P.par_type = Object.values(pt).filter((t) => t.valeur > 0).sort((a, b) => b.valeur - a.valeur);
   (P.projection || []).forEach((r) => { r[1] = r2(r[1] + dTot); if (r[2] != null) r[2] = r2(r[2] + addD); });
   const fp = (P.projection || []).find((r) => r[1] > 0); const np_ = fp ? fp[0] : null;
@@ -1606,7 +1730,7 @@ function applyPatLocal(X) {
   const T = X.douze_mois, today = X.donnees_au;
   if (T) {
     ['patrimoine_prets', 'patrimoine_budgets', 'patrimoine_habitudes', 'patrimoine_hors_carte'].forEach((k) => (T[k] || []).forEach((p) => { if (p[0] >= today) p[1] = r2(p[1] + dTot); }));
-    (T.patrimoine_hist || []).forEach((p, i, arr) => { let add = i === arr.length - 1 ? dImmo : 0; dated.forEach(([d, v]) => { if (p[0] >= d || i === arr.length - 1) add += v; }); p[1] = r2(p[1] + add); });
+    (T.patrimoine_hist || []).forEach((p, i, arr) => { let add = i === arr.length - 1 ? dImmo + dPel : 0; dated.forEach(([d, v]) => { if (p[0] >= d || i === arr.length - 1) add += v; }); p[1] = r2(p[1] + add); });
   }
   if (X.hors_carte && X.hors_carte.patrimoine_12) X.hors_carte.patrimoine_12.forEach((p) => (p[1] = r2(p[1] + dTot)));
   return X;
