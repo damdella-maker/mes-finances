@@ -426,6 +426,7 @@ body.prive .revealed .num,body.prive .revealed .big,body.prive .revealed .bignum
 .pel-v{margin:4px 0 2px}.pel-v>span:first-child{font-size:22px;font-weight:700}.pelcard .s{font-size:12.5px;color:var(--mut);line-height:1.35}.warn{color:var(--warn)}
 .pel-pal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.pel-pal span{text-align:center;font-size:11.5px;font-weight:600;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.05);color:var(--dim)}.pel-pal span.on{background:rgba(56,189,248,.16);color:#7dd3fc}
 .bm-l{position:relative;padding-right:22px}.kv small{display:block;font-size:11.5px;color:var(--dim);font-weight:400;margin-top:1px}.kv>span{min-width:0}
+.rm-card .kv{padding:8px 0;font-size:13.5px}.rm-card .kv.total b{font-size:16px}.rm-card .hero-chev{width:16px;height:16px;opacity:.55;flex:none}
 .pm-prog{margin:10px 0 2px}.pm-bar{height:7px;border-radius:9px;background:rgba(255,93,120,.22);overflow:hidden}.pm-bar>div{height:100%;background:var(--pos);border-radius:9px}
 .pm-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mut);margin-top:6px}.pm-l b{color:var(--txt,#fff)}
 .pm-r .pm-d{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;margin-right:10px}
@@ -757,6 +758,7 @@ function renderAccueil() {
   const T = D.douze_mois || {}, withC = (T.solde_habitudes || []).find((p) => b && p[0] === b.date);
   const nav = (tab, fn, ic, t, s_, badge) => `<div class="nrow" ${goto(tab, fn)} role="button" tabindex="0"><div class="nic">${ic}</div><div class="main"><div class="t">${t}</div><div class="s">${s_}</div></div>${badge ? `<span class="badge ${badge[1]}">${badge[0]}</span>` : ''}<span class="chev">${ICON.chev}</span></div>`;
   $('#v-accueil').innerHTML = `
+  ${resteMoisHtml()}
   <div class="card hero">
     <div class="lbl"><span>Compte courant</span><span class="badge b" style="margin:0">${esc(LB().banque)}</span></div>
     <div class="big ${D.solde < 0 ? 'g-neg' : 'g-acc'}">${cu(D.solde, 'split')}</div>
@@ -932,10 +934,30 @@ function loanCard(p, i) {
 const PMI = () => (D.prlv_mois && D.prlv_mois.items) || [];
 const pmOk = (x) => x.statut === 'passe';
 const pmLbl = (x) => pmOk(x) ? `passé le ${fdate(x.op.date)}${Math.abs(Math.abs(x.op.montant) - x.montant) >= 0.01 ? ' · ' + eur(Math.abs(x.op.montant)) : ''}` : x.statut === 'en_retard' ? 'en retard · pas encore vu sur le compte' : 'pas encore passé';
-function pmProgHtml() {
+function pmProgHtml(extra) {
   const P = D.prlv_mois; if (!P || !P.n_total) return '';
-  return `<div class="pm-prog"><div class="pm-bar"><div style="width:${(100 * P.n_passes / P.n_total).toFixed(1)}%"></div></div><div class="pm-l"><span><b class="num">${P.n_passes}/${P.n_total}</b> prélèvements passés</span><span><b class="num">${eur(P.restant)}</b> restant</span></div></div>`;
+  return `<div class="pm-prog"><div class="pm-bar"><div style="width:${(100 * P.n_passes / P.n_total).toFixed(1)}%"></div></div><div class="pm-l"><span><b class="num">${P.n_passes}/${P.n_total}</b> prélèvements passés${extra || ''}</span><span><b class="num">${eur(P.restant)}</b> restant</span></div></div>`;
 }
+function resteMoisHtml() {
+  const M = D.budget_mensuel; if (!M) return '';
+  const P = D.prlv_mois, ym = P && P.items && P.items[0] && P.items[0].date.slice(0, 7);
+  const temps = (M.temporaires || []).filter((t) => t.mois === ym);
+  const hasT = temps.length > 0, reste = hasT ? M.reste_a_vivre_temporaire : M.reste_a_vivre;
+  const moisNom = hasT ? MOISL[+temps[0].mois.slice(5, 7) - 1] : (P && P.mois ? P.mois.split(' ')[0] : '');
+  const provLbl = (n) => n === 'Courses' ? 'Courses (Revolut)' : n === 'Livret A (charges)' ? 'Livret A (charges de l’appart)' : n;
+  return `<div class="card hero tap rm-card" id="resteMois" ${goto('budget', "ST.budget.mode='mensuel';renderBudget()")} role="button" tabindex="0">
+    <div class="lbl"><span>Il te reste ce mois-ci</span><span class="badge b" style="margin:0">${esc(P && P.mois ? P.mois : 'ton budget')}</span></div>
+    <div class="big ${glow(reste)}"><span class="num">≈ ${splitEur(reste)}</span></div>
+    <div class="meta">Après tes prélèvements, tes courses et tes charges d’appart</div>
+    <div class="kv"><span>Salaire</span><b class="num pos">${eurS(M.salaire)}</b></div>
+    <div class="kv"><span>Prélèvements / charges fixes</span><b class="num neg">${eurS(-M.total_charges_fixes)}</b></div>
+    ${M.provisions.map((p) => `<div class="kv"><span>${esc(provLbl(p.nom))}</span><b class="num neg">${eurS(-p.montant)}</b></div>`).join('')}
+    <div class="kv${hasT ? '' : ' total'}"><span>${hasT ? 'Il te reste' : '<b>Il te reste</b>'}</span><b class="num ${glow(M.reste_a_vivre)}"${hasT ? '' : ' style="font-size:17px"'}>${hasT ? eur(M.reste_a_vivre) : '≈ ' + eur(M.reste_a_vivre)}</b></div>
+    ${hasT ? temps.map((t) => `<div class="kv"><span>${esc(t.nom)}</span><b class="num neg">${eurS(-t.montant)}</b></div>`).join('') +
+      `<div class="kv total"><span><b>Il te reste en ${esc(moisNom)}</b></span><b class="num ${glow(reste)}" style="font-size:17px">≈ ${eur(reste)}</b></div>` : ''}
+    ${pmProgHtml(' ce mois')}</div>`;
+}
+
 const pmRow = (x) => `<div class="row pm-r ${pmOk(x) ? 'ok' : 'ko'}"><i class="pm-d">${pmOk(x) ? '✓' : '!'}</i><div class="main"><div class="t">${esc(x.nom)}${x.dernier_prlv ? ' <span class="badge w">dernier prélèvement</span>' : ''}</div><div class="s">${fdate(x.date)} · ${pmLbl(x)}</div></div><b class="num">${eur(x.montant)}</b></div>`;
 function pmCardHtml() {
   const P = D.prlv_mois; if (!P || !P.n_total) return '';
